@@ -176,3 +176,4 @@ with torch.no_grad():           # 역전파 비활성화 → 메모리 절약 + 
 
 # 결과 출력: 마지막 1000번의 평균 시간 (초기 1000번은 warm-up으로 제외)
 avg_seconds = np.mean(a=times[-1000:])  # 단위: 초(second), 논문에서는 ms로 표기
+print(avg_seconds)

@@ -1,11 +1,9 @@
 /LICENSE
 /__pycache__
-/efficientad.py
 /models
 /mvtec_ad_evaluation
 /mvtec_anomaly_detection
 /mvtec_loco_ad_evaluation
 /mvtec_loco_anomaly_detection
 /output
-/pretraining.py
 /results
