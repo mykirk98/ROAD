@@ -4,43 +4,101 @@ import torch.cuda
 from torch import nn
 
 def get_pdn(out=384):
-    return nn.Sequential(
-        nn.Conv2d(3, 256, 4), nn.ReLU(inplace=True),
-        nn.AvgPool2d(2, 2),
-        nn.Conv2d(256, 512, 4), nn.ReLU(inplace=True),
-        nn.AvgPool2d(2, 2),
-        nn.Conv2d(512, 512, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(512, 512, 3), nn.ReLU(inplace=True),
-        nn.Conv2d(512, out, 4), nn.ReLU(inplace=True),
-        nn.Conv2d(out, out, 1)
+    """
+    벤치마크용 PDN-medium 모델
+    """
+    model = nn.Sequential(
+        # Conv-1
+        nn.Conv2d(in_channels=3, out_channels=256, kernel_size=4),
+        nn.ReLU(inplace=True),
+        # AvgPool-1
+        nn.AvgPool2d(kernel_size=2, stride=2),
+        # Conv-2
+        nn.Conv2d(in_channels=256, out_channels=512, kernel_size=4),
+        nn.ReLU(inplace=True),
+        # AvgPool-2
+        nn.AvgPool2d(kernel_size=2, stride=2),
+        # Conv-3
+        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=1),
+        nn.ReLU(inplace=True),
+        # Conv-4
+        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=3),
+        nn.ReLU(inplace=True),
+        # Conv-5
+        nn.Conv2d(in_channels=512, out_channels=out, kernel_size=4),
+        nn.ReLU(inplace=True),
+        # Conv-6
+        nn.Conv2d(in_channels=out, out_channels=out, kernel_size=1)
     )
+    
+    return model
 
 def get_ae():
-    return nn.Sequential(
-        # encoder
-        nn.Conv2d(3, 32, 4, 2, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(32, 32, 4, 2, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(32, 64, 4, 2, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, 4, 2, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, 4, 2, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, 8),
-        # decoder
-        nn.Upsample(3, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(8, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(15, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(32, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(63, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(127, mode='bilinear'),
-        nn.Conv2d(64, 64, 4, 1, 2), nn.ReLU(inplace=True),
-        nn.Upsample(56, mode='bilinear'),
-        nn.Conv2d(64, 64, 3, 1, 1), nn.ReLU(inplace=True),
-        nn.Conv2d(64, 384, 3, 1, 1)
+    """
+    벤치마크용 AutoEncoder 모델
+    """
+    # common.py에서와 다르게 Dropout이 없는 이유:
+            # 추론만 수행하기 때문에 Dropout이 필요 없음, Dropout은 훈련 시 과적합 방지용
+    model = nn.Sequential(
+        # ENCODER
+        # EncConv-1
+        nn.Conv2d(in_channels=3, out_channels=32, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        # EncConv-2
+        nn.Conv2d(in_channels=32, out_channels=32, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        # EncConv-3
+        nn.Conv2d(in_channels=32, out_channels=64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        # EncConv-4
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        # EncConv-5
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        # EncConv-6
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=8),
+        # DECODER
+        # Bilinear-1
+        nn.Upsample(size=3, mode='bilinear'),
+        # DecConv-1
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-2
+        nn.Upsample(size=8, mode='bilinear'),
+        # DecConv-2
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-3
+        nn.Upsample(size=15, mode='bilinear'),
+        # DecConv-3
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-4
+        nn.Upsample(size=32, mode='bilinear'),
+        # DecConv-4
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-5
+        nn.Upsample(size=63, mode='bilinear'),
+        # DecConv-5
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-6
+        nn.Upsample(size=127, mode='bilinear'),
+        # DecConv-6
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
+        nn.ReLU(inplace=True),
+        # Bilinear-7
+        nn.Upsample(size=56, mode='bilinear'),
+        # DecConv-7
+        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        # DecConv-8
+        nn.Conv2d(in_channels=64, out_channels=384, kernel_size=3, stride=1, padding=1)
     )
+    
+    return model
 
 
 gpu = torch.cuda.is_available()
