@@ -1,0 +1,55 @@
+{
+    // IntelliSense를 사용하여 가능한 특성에 대해 알아보세요.
+    // 기존 특성에 대한 설명을 보려면 가리킵니다.
+    // 자세한 내용을 보려면 https://go.microsoft.com/fwlink/?linkid=830387을(를) 방문하세요.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python 디버거: 현재 파일",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "EfficientAD - MVTec Bottle",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/efficientad.py",
+            "args": [
+                "--dataset", "mvtec_ad",
+                "--subdataset", "bottle",
+                "--output_dir", "output/tmp"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "EfficientAD - 빠른 테스트 (적은 스텝)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/efficientad.py",
+            "args": [
+                "--dataset", "mvtec_ad",
+                "--subdataset", "bottle",
+                "--train_steps", "100",
+                "--model_size", "small"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "EfficientAD - Cable 데이터셋",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/efficientad.py",
+            "args": [
+                "--dataset", "mvtec_ad",
+                "--subdataset", "cable",
+                "--model_size", "medium"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}
