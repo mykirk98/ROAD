@@ -105,8 +105,8 @@ gpu = torch.cuda.is_available()
 
 # 모델 초기화 (EfficientAD의 3가지 핵심 네트워크)
 autoencoder = get_ae()          # 오토인코더: 이미지 재구성용 (384 채널 출력)
-teacher = get_pdn(384)          # 교사 네트워크: 사전훈련된 기준 모델 (384 채널 출력)
-student = get_pdn(768)          # 학생 네트워크: 384(teacher용) + 384(autoencoder용) = 768 채널
+teacher = get_pdn(out=384)          # 교사 네트워크: 사전훈련된 기준 모델 (384 채널 출력)
+student = get_pdn(out=768)          # 학생 네트워크: 384(teacher용) + 384(autoencoder용) = 768 채널
 
 # 추론 모드로 설정 (배치 정규화, 드롭아웃 비활성화)
 autoencoder = autoencoder.eval()  # 추론 모드: Dropout, BatchNorm 고정

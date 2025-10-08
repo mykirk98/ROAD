@@ -32,136 +32,88 @@ seed = 42
 on_gpu = torch.cuda.is_available()
 device = 'cuda' if on_gpu else 'cpu'
 
-# constants
+# 상수 정의
 out_channels = 384
-grayscale_transform = transforms.RandomGrayscale(0.1)  # apply same to both
+grayscale_transform = transforms.RandomGrayscale(p=0.1)  # apply same to both
+# Wide_ResNet101_2의 입력 크기: 512x512
 extractor_transform = transforms.Compose([
-    transforms.Resize((512, 512)),
+    transforms.Resize(size=(512, 512)),
     transforms.ToTensor(),
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
+# PDN의 입력 크기: 256x256
 pdn_transform = transforms.Compose([
-    transforms.Resize((256, 256)),
+    transforms.Resize(size=(256, 256)),
     transforms.ToTensor(),
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 ])
 
 def train_transform(image):
     image = grayscale_transform(image)
+    
     return extractor_transform(image), pdn_transform(image)
 
-def main():
-    torch.manual_seed(seed)
-    np.random.seed(seed)
-    random.seed(seed)
-
-    config = get_argparse()
-
-    os.makedirs(config.output_folder)
-
-    backbone = torchvision.models.wide_resnet101_2(
-        weights=Wide_ResNet101_2_Weights.IMAGENET1K_V1)
-
-    extractor = FeatureExtractor(backbone=backbone,
-                                 layers_to_extract_from=['layer2', 'layer3'],
-                                 device=device,
-                                 input_shape=(3, 512, 512))
-
-    if model_size == 'small':
-        pdn = get_pdn_small(out_channels, padding=True)
-    elif model_size == 'medium':
-        pdn = get_pdn_medium(out_channels, padding=True)
-    else:
-        raise Exception()
-
-    train_set = ImageFolderWithoutTarget(imagenet_train_path,
-                                         transform=train_transform)
-    train_loader = DataLoader(train_set, batch_size=16, shuffle=True,
-                              num_workers=7, pin_memory=True)
-    train_loader = InfiniteDataloader(train_loader)
-
-    channel_mean, channel_std = feature_normalization(extractor=extractor,
-                                                      train_loader=train_loader)
-
-    pdn.train()
-    if on_gpu:
-        pdn = pdn.cuda()
-
-    optimizer = torch.optim.Adam(pdn.parameters(), lr=1e-4, weight_decay=1e-5)
-
-    tqdm_obj = tqdm(range(60000))
-    for iteration, (image_fe, image_pdn) in zip(tqdm_obj, train_loader):
-        if on_gpu:
-            image_fe = image_fe.cuda()
-            image_pdn = image_pdn.cuda()
-        target = extractor.embed(image_fe)
-        target = (target - channel_mean) / channel_std
-        prediction = pdn(image_pdn)
-        loss = torch.mean((target - prediction)**2)
-
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-        tqdm_obj.set_description(f'{(loss.item())}')
-
-        if iteration % 10000 == 0:
-            torch.save(pdn,
-                       os.path.join(config.output_folder,
-                                    f'teacher_{model_size}_tmp.pth'))
-            torch.save(pdn.state_dict(),
-                       os.path.join(config.output_folder,
-                                    f'teacher_{model_size}_tmp_state.pth'))
-    torch.save(pdn,
-               os.path.join(config.output_folder,
-                            f'teacher_{model_size}_final.pth'))
-    torch.save(pdn.state_dict(),
-               os.path.join(config.output_folder,
-                            f'teacher_{model_size}_final_state.pth'))
-
-
-@torch.no_grad()
+@torch.no_grad()    # 학습이 아닌 통계 추출 용도이므로 그래디언트 계산 비활성화
 def feature_normalization(extractor, train_loader, steps=10000):
+    """
+    WideResNet101의 feature를 정규화하기 위한 채널별 평균과 표준편차를 계산하는 함수
+    모델의 안정적인 훈련을 위해 필요
+    """
 
+    # 채널별 평균 계산
     mean_outputs = []
     normalization_count = 0
     with tqdm(desc='Computing mean of features', total=steps) as pbar:
         for image_fe, _ in train_loader:
             if on_gpu:
                 image_fe = image_fe.cuda()
-            output = extractor.embed(image_fe)
-            mean_output = torch.mean(output, dim=[0, 2, 3])
+            
+            # Wide ResNet101_2로부터 특징 추출
+            output = extractor.embed(image_fe)  # (B, C, H, W) -> (batch, 384, 64, 64)
+            # 채널별 평균 계산
+            mean_output = torch.mean(input=output, dim=[0, 2, 3])   # 배치, 높이, 너비 차원에 대해 평균 -> C 크기의 벡터 생성
             mean_outputs.append(mean_output)
+            
             normalization_count += len(image_fe)
             if normalization_count >= steps:
                 pbar.update(steps - pbar.n)
                 break
             else:
                 pbar.update(len(image_fe))
-    channel_mean = torch.mean(torch.stack(mean_outputs), dim=0)
+    
+    # 전체 데이터의 채널별 평균 계산
+    channel_mean = torch.mean(input=torch.stack(mean_outputs), dim=0)
     channel_mean = channel_mean[None, :, None, None]
 
+    # 평균을 이용해 분산 계산
     mean_distances = []
     normalization_count = 0
     with tqdm(desc='Computing variance of features', total=steps) as pbar:
         for image_fe, _ in train_loader:
             if on_gpu:
                 image_fe = image_fe.cuda()
-            output = extractor.embed(image_fe)
+
+            output = extractor.embed(image_fe)  # (B, 384, 64, 64)
+            
+            # 채널별 분산 계산
             distance = (output - channel_mean) ** 2
-            mean_distance = torch.mean(distance, dim=[0, 2, 3])
+            mean_distance = torch.mean(input=distance, dim=[0, 2, 3])
             mean_distances.append(mean_distance)
+            
             normalization_count += len(image_fe)
+            
             if normalization_count >= steps:
                 pbar.update(steps - pbar.n)
                 break
             else:
                 pbar.update(len(image_fe))
-    channel_var = torch.mean(torch.stack(mean_distances), dim=0)
+    
+    # 전체 데이터의 채널별 표준편차 계산
+    channel_var = torch.mean(input=torch.stack(mean_distances), dim=0)
     channel_var = channel_var[None, :, None, None]
-    channel_std = torch.sqrt(channel_var)
+    channel_std = torch.sqrt(input=channel_var)
 
-    return channel_mean, channel_std
+    return channel_mean, channel_std    # (1, 384, 1, 1), (1, 384, 1, 1)
 
 
 class FeatureExtractor(torch.nn.Module):
@@ -392,22 +344,104 @@ class NetworkFeatureAggregator(torch.nn.Module):
 
 
 class ForwardHook:
+    """
+    신경망의 특정 레이어에서 중간 결과를 가로채는 메커니즘
+    모델을 수정하지 않고 내부 동작을 관찰/제어할 수 있는 도구
+    """
     def __init__(self, hook_dict, layer_name: str, last_layer_to_extract: str):
-        self.hook_dict = hook_dict
-        self.layer_name = layer_name
-        self.raise_exception_to_break = copy.deepcopy(
-            layer_name == last_layer_to_extract
-        )
+        self.hook_dict = hook_dict  # 특징을 저장할 딕셔너리
+        self.layer_name = layer_name    # 현재 레이어 이름
+        self.raise_exception_to_break = copy.deepcopy(layer_name == last_layer_to_extract)  # 마지막 레이어인지 확인
 
     def __call__(self, module, input, output):
-        self.hook_dict[self.layer_name] = output
-        if self.raise_exception_to_break:
+        self.hook_dict[self.layer_name] = output    # 특징 저장
+        
+        # 마지막 레이어에 도달하면 예외 발생시켜 순전파 중단
+        if self.raise_exception_to_break:   
             raise LastLayerToExtractReachedException()
         return None
 
 
 class LastLayerToExtractReachedException(Exception):
+    """
+    WideResNet101-2에서 특정 레이어까지만 계산하고 나머지는 건너뛰는 조기 종료 예외
+    """
     pass
+
+
+
+# 논문 속 Appendix A.2. Distillation 재현
+def main():
+    # 재현성을 위한 시드 고정
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    random.seed(seed)
+
+    # argparse 설정
+    config = get_argparse()
+
+    os.makedirs(config.output_folder)
+
+    # Wide_ResNet101_2 모델을 백본으로 사용
+    backbone = torchvision.models.wide_resnet101_2(weights=Wide_ResNet101_2_Weights.IMAGENET1K_V1)
+    
+    # Wide ResNet101의 layer2, layer3에서 특징 추출
+    extractor = FeatureExtractor(backbone=backbone,
+                                 layers_to_extract_from=['layer2', 'layer3'],
+                                 device=device,
+                                 input_shape=(3, 512, 512))
+
+    # PDN 모델 선택
+    if model_size == 'small':
+        pdn = get_pdn_small(out_channels=out_channels, padding=True)
+    elif model_size == 'medium':
+        pdn = get_pdn_medium(out_channels=out_channels, padding=True)
+    else:
+        raise Exception()
+
+    train_set = ImageFolderWithoutTarget(root=imagenet_train_path, transform=train_transform)
+    train_loader = DataLoader(dataset=train_set, batch_size=16, shuffle=True, num_workers=7, pin_memory=True)
+    train_loader = InfiniteDataloader(loader=train_loader)
+
+    channel_mean, channel_std = feature_normalization(extractor=extractor, train_loader=train_loader)
+
+    # PDN 모델 훈련
+    pdn.train()
+    if on_gpu:
+        pdn = pdn.cuda()
+        
+    # 옵티마이저 설정 (Adam, 학습률 1e-4, 가중치 감쇠 1e-5)
+    optimizer = torch.optim.Adam(pdn.parameters(), lr=1e-4, weight_decay=1e-5)
+
+    tqdm_obj = tqdm(range(60000))
+    for iteration, (image_fe, image_pdn) in zip(tqdm_obj, train_loader):
+        if on_gpu:
+            image_fe = image_fe.cuda()
+            image_pdn = image_pdn.cuda()
+        
+        target = extractor.embed(image_fe)
+        #  compute normalized features
+        target = (target - channel_mean) / channel_std
+        #  forward PDN
+        prediction = pdn(image_pdn)
+        # MSE loss
+        loss = torch.mean(input=(target - prediction)**2)
+
+        # 역전파 및 최적화
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        tqdm_obj.set_description(desc=f'{(loss.item())}')
+
+        # 중간 결과 저장
+        if iteration % 10000 == 0:
+            torch.save(obj=pdn, f=os.path.join(config.output_folder, f'teacher_{model_size}_tmp.pth'))
+            torch.save(obj=pdn.state_dict(), f=os.path.join(config.output_folder, f'teacher_{model_size}_tmp_state.pth'))
+    # 최종 모델 저장
+    torch.save(obj=pdn, f=os.path.join(config.output_folder, f'teacher_{model_size}_final.pth'))
+    torch.save(obj=pdn.state_dict(), f=os.path.join(config.output_folder, f'teacher_{model_size}_final_state.pth'))
+    # 저장 내용: 모델 구조 + 가중치
 
 if __name__ == '__main__':
     main()
