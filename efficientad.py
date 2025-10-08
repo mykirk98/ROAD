@@ -10,6 +10,7 @@ import random
 from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium, ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
 from sklearn.metrics import roc_auc_score
+from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device
 
 def get_argparse():
     parser = argparse.ArgumentParser()
@@ -22,11 +23,13 @@ def get_argparse():
     parser.add_argument('-a', '--mvtec_ad_path', default='./mvtec_anomaly_detection', help='Downloaded Mvtec AD dataset')
     parser.add_argument('-b', '--mvtec_loco_path', default='./mvtec_loco_anomaly_detection', help='Downloaded Mvtec LOCO dataset')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
+    parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID (e.g., 0, 1, 2). If not specified or busy, auto-select best available GPU.')
+    parser.add_argument('--gpu_memory_threshold', type=float, default=80.0, help='GPU memory usage threshold (%) for auto-selection (default: 80.0)')
+    parser.add_argument('--show_gpu_status', action='store_true', help='Show all GPU status and exit')
     return parser.parse_args()
 
 # constants
 seed = 42
-on_gpu = torch.cuda.is_available()
 out_channels = 384
 image_size = 256
 
@@ -52,6 +55,24 @@ def main():
     random.seed(seed)
 
     config = get_argparse()
+    # GPU 상태 확인 옵션
+    if config.show_gpu_status:
+        print_gpu_status()
+        return
+
+    # GPU 디바이스 설정
+    device, selected_gpu = setup_gpu_device(
+        preferred_gpu=config.gpu,
+        memory_threshold=config.gpu_memory_threshold,
+        verbose=True
+    )
+    
+    print(f"🔧 훈련 설정:")
+    print(f"   📊 데이터셋: {config.dataset}/{config.subdataset}")
+    print(f"   🤖 모델 크기: {config.model_size}")
+    print(f"   🚀 디바이스: {device}")
+    print(f"   📈 훈련 스텝: {config.train_steps:,}")
+    print()
 
     if config.dataset == 'mvtec_ad':
         dataset_path = config.mvtec_ad_path
@@ -137,12 +158,13 @@ def main():
     student.train()
     autoencoder.train()
 
-    if on_gpu:
-        teacher.cuda()
-        student.cuda()
-        autoencoder.cuda()
+    if is_cuda_device(device):
+        teacher.to(device)
+        student.to(device)
+        autoencoder.to(device)
+        print(f"모든 모델이 {device}로 이동되었습니다.")
 
-    teacher_mean, teacher_std = teacher_normalization(teacher, train_loader)
+    teacher_mean, teacher_std = teacher_normalization(teacher, train_loader, device=device)
 
     optimizer = torch.optim.Adam(itertools.chain(student.parameters(),
                                                  autoencoder.parameters()),
@@ -152,11 +174,11 @@ def main():
     tqdm_obj = tqdm(range(config.train_steps))
     for iteration, (image_st, image_ae), image_penalty in zip(
             tqdm_obj, train_loader_infinite, penalty_loader_infinite):
-        if on_gpu:
-            image_st = image_st.cuda()
-            image_ae = image_ae.cuda()
+        if is_cuda_device(device):
+            image_st = image_st.to(device)
+            image_ae = image_ae.to(device)
             if image_penalty is not None:
-                image_penalty = image_penalty.cuda()
+                image_penalty = image_penalty.to(device)
         with torch.no_grad():
             teacher_output_st = teacher(image_st)
             teacher_output_st = (teacher_output_st - teacher_mean) / teacher_std
@@ -210,13 +232,13 @@ def main():
                 validation_loader=validation_loader, teacher=teacher,
                 student=student, autoencoder=autoencoder,
                 teacher_mean=teacher_mean, teacher_std=teacher_std,
-                desc='Intermediate map normalization')
+                desc='Intermediate map normalization', device=device)
             auc = test(
                 test_set=test_set, teacher=teacher, student=student,
                 autoencoder=autoencoder, teacher_mean=teacher_mean,
                 teacher_std=teacher_std, q_st_start=q_st_start,
                 q_st_end=q_st_end, q_ae_start=q_ae_start, q_ae_end=q_ae_end,
-                test_output_dir=None, desc='Intermediate inference')
+                test_output_dir=None, desc='Intermediate inference', device=device)
             print('Intermediate image auc: {:.4f}'.format(auc))
 
             # teacher frozen
@@ -236,18 +258,18 @@ def main():
     q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
         validation_loader=validation_loader, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
-        teacher_std=teacher_std, desc='Final map normalization')
+        teacher_std=teacher_std, desc='Final map normalization', device=device)
     auc = test(
         test_set=test_set, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
         teacher_std=teacher_std, q_st_start=q_st_start, q_st_end=q_st_end,
         q_ae_start=q_ae_start, q_ae_end=q_ae_end,
-        test_output_dir=test_output_dir, desc='Final inference')
+        test_output_dir=test_output_dir, desc='Final inference', device=device)
     print('Final image auc: {:.4f}'.format(auc))
 
 def test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
          q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir=None,
-         desc='Running inference'):
+         desc='Running inference', device=None):
     y_true = []
     y_score = []
     for image, target, path in tqdm(test_set, desc=desc):
@@ -255,8 +277,8 @@ def test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
         orig_height = image.height
         image = default_transform(image)
         image = image[None]
-        if on_gpu:
-            image = image.cuda()
+        if is_cuda_device(device):
+            image = image.to(device)
         map_combined, map_st, map_ae = predict(
             image=image, teacher=teacher, student=student,
             autoencoder=autoencoder, teacher_mean=teacher_mean,
@@ -303,13 +325,13 @@ def predict(image, teacher, student, autoencoder, teacher_mean, teacher_std,
 
 @torch.no_grad()
 def map_normalization(validation_loader, teacher, student, autoencoder,
-                      teacher_mean, teacher_std, desc='Map normalization'):
+                      teacher_mean, teacher_std, desc='Map normalization', device=None):
     maps_st = []
     maps_ae = []
     # ignore augmented ae image
     for image, _ in tqdm(validation_loader, desc=desc):
-        if on_gpu:
-            image = image.cuda()
+        if is_cuda_device(device):
+            image = image.to(device)
         map_combined, map_st, map_ae = predict(
             image=image, teacher=teacher, student=student,
             autoencoder=autoencoder, teacher_mean=teacher_mean,
@@ -325,12 +347,12 @@ def map_normalization(validation_loader, teacher, student, autoencoder,
     return q_st_start, q_st_end, q_ae_start, q_ae_end
 
 @torch.no_grad()
-def teacher_normalization(teacher, train_loader):
+def teacher_normalization(teacher, train_loader, device=None):
 
     mean_outputs = []
     for train_image, _ in tqdm(train_loader, desc='Computing mean of features'):
-        if on_gpu:
-            train_image = train_image.cuda()
+        if is_cuda_device(device):
+            train_image = train_image.to(device)
         teacher_output = teacher(train_image)
         mean_output = torch.mean(teacher_output, dim=[0, 2, 3])
         mean_outputs.append(mean_output)
@@ -339,8 +361,8 @@ def teacher_normalization(teacher, train_loader):
 
     mean_distances = []
     for train_image, _ in tqdm(train_loader, desc='Computing std of features'):
-        if on_gpu:
-            train_image = train_image.cuda()
+        if is_cuda_device(device):
+            train_image = train_image.to(device)
         teacher_output = teacher(train_image)
         distance = (teacher_output - channel_mean) ** 2
         mean_distance = torch.mean(distance, dim=[0, 2, 3])
