@@ -1,5 +1,5 @@
 /LICENSE
-/__pycache__
+*__pycache__
 /models
 /mvtec_ad_evaluation
 /MVTEC_AD

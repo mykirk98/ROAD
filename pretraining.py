@@ -13,7 +13,7 @@ from torchvision import transforms  # 이미지 변환 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
 from common import get_pdn_small, get_pdn_medium
-from data_loaders import ImageFolderWithoutTarget, InfiniteDataloader
+from utils.data_loaders import ImageFolderWithoutTarget, InfiniteDataloader
 
 
 def get_argparse():
