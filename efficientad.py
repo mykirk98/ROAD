@@ -76,19 +76,14 @@ def main():
     print(f"    - 훈련 스텝: {config.train_steps:,}")
     print()
 
-    # 데이터셋 경로 설정
-    if config.dataset == 'MVTEC_AD':
-        dataset_path = MVTEC_AD_PATH
-    elif config.dataset == 'MVTEC_LOCO':
-        dataset_path = MVTEC_LOCO_PATH
-    else:
-        raise Exception('Unknown config.dataset')
-
     # ImageNet 사전훈련 패널티 사용 여부
     if config.imagenet_train_path == 'none':
         pretrain_penalty = False
     else:
         pretrain_penalty = True
+        
+    # 데이터셋 경로 검증
+    dataset_path = validate_dataset_path(config.dataset)
 
     # 학습 출력 디렉토리 생성
     train_output_dir = os.path.join(config.output_dir, 'trainings', config.dataset, config.subdataset)
