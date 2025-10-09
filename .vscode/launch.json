@@ -17,9 +17,12 @@
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
-                "--dataset", "mvtec_ad",
-                "--subdataset", "bottle",
-                "--output_dir", "output/tmp"
+                "--dataset", "MVTEC_AD",
+                "--subdataset", "cable",
+                "--output_dir", "output/tmp",
+                // "--model_size", "medium",
+                // "--weights", "models/teacher_medium.pth"
+                "--gpu", "6", 
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"

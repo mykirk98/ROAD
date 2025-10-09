@@ -10,18 +10,19 @@ import random
 from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium, ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
 from sklearn.metrics import roc_auc_score
-from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device
+from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
+from constant import *
 
 def get_argparse():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-d', '--dataset', default='mvtec_ad', choices=['mvtec_ad', 'mvtec_loco'])
+    parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO'])
     parser.add_argument('-s', '--subdataset', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
     parser.add_argument('-o', '--output_dir', default='output/1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
     parser.add_argument('-w', '--weights', default='models/teacher_small.pth')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
-    parser.add_argument('-a', '--mvtec_ad_path', default='./mvtec_anomaly_detection', help='Downloaded Mvtec AD dataset')
-    parser.add_argument('-b', '--mvtec_loco_path', default='./mvtec_loco_anomaly_detection', help='Downloaded Mvtec LOCO dataset')
+    # parser.add_argument('-a', '--mvtec_ad_path', default='./mvtec_anomaly_detection', help='Downloaded Mvtec AD dataset')
+    # parser.add_argument('-b', '--mvtec_loco_path', default='./mvtec_loco_anomaly_detection', help='Downloaded Mvtec LOCO dataset')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID (e.g., 0, 1, 2). If not specified or busy, auto-select best available GPU.')
     parser.add_argument('--gpu_memory_threshold', type=float, default=80.0, help='GPU memory usage threshold (%) for auto-selection (default: 80.0)')
@@ -33,19 +34,20 @@ seed = 42
 out_channels = 384
 image_size = 256
 
-# data loading
+# 이미지 전처리
 default_transform = transforms.Compose([
     transforms.Resize((image_size, image_size)),
     transforms.ToTensor(),
     transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]) # imagenet normalization 
 ])
-# color augmentation for autoencoder input
+# autoencoder용 이미지 증강 (랜덤 색상 변화)
 transform_ae = transforms.RandomChoice([
     transforms.ColorJitter(brightness=0.2),
     transforms.ColorJitter(contrast=0.2),
     transforms.ColorJitter(saturation=0.2)
 ])
 
+# 학습용 이미지 변환 함수
 def train_transform(image):
     return default_transform(image), default_transform(transform_ae(image))
 
@@ -67,57 +69,59 @@ def main():
         verbose=True
     )
     
-    print(f"🔧 훈련 설정:")
-    print(f"   📊 데이터셋: {config.dataset}/{config.subdataset}")
-    print(f"   🤖 모델 크기: {config.model_size}")
-    print(f"   🚀 디바이스: {device}")
-    print(f"   📈 훈련 스텝: {config.train_steps:,}")
+    print(f"-훈련 설정:")
+    print(f"    - 데이터셋: {config.dataset}/{config.subdataset}")
+    print(f"    - 모델 크기: {config.model_size}")
+    print(f"    - 디바이스: {device}")
+    print(f"    - 훈련 스텝: {config.train_steps:,}")
     print()
 
-    if config.dataset == 'mvtec_ad':
-        dataset_path = config.mvtec_ad_path
-    elif config.dataset == 'mvtec_loco':
-        dataset_path = config.mvtec_loco_path
+    # 데이터셋 경로 설정
+    if config.dataset == 'MVTEC_AD':
+        dataset_path = MVTEC_AD_PATH
+    elif config.dataset == 'MVTEC_LOCO':
+        dataset_path = MVTEC_LOCO_PATH
     else:
         raise Exception('Unknown config.dataset')
 
-    # use ImageNet pretraining penalty?
+    # ImageNet 사전훈련 패널티 사용 여부
     if config.imagenet_train_path == 'none':
         pretrain_penalty = False
     else:
         pretrain_penalty = True
 
-    # create train output directories
+    # 학습 출력 디렉토리 생성
     train_output_dir = os.path.join(config.output_dir, 'trainings', config.dataset, config.subdataset)
     os.makedirs(train_output_dir)
-    # create test output directories
+    # 테스트 출력 디렉토리 생성
     test_output_dir = os.path.join(config.output_dir, 'anomaly_maps', config.dataset, config.subdataset, 'test')
     os.makedirs(test_output_dir)
 
-    # load data
+    # 학습 데이터셋 불러오기
     full_train_set = ImageFolderWithoutTarget(
                                         os.path.join(dataset_path, config.subdataset, 'train'),
                                         transform=transforms.Lambda(train_transform))
+    # 테스트 데이터셋 불러오기 (레이블과 경로 포함)
     test_set = ImageFolderWithPath(os.path.join(dataset_path, config.subdataset, 'test'))
     
-    if config.dataset == 'mvtec_ad':
+    # MVTec AD는 검증 세트가 따로 제공되지 않음 -> 훈련 세트의 10%를 검증 세트로 분할
+    if config.dataset == 'MVTEC_AD':
         # mvtec dataset paper recommend 10% validation set
         train_size = int(0.9 * len(full_train_set))
         validation_size = len(full_train_set) - train_size
         rng = torch.Generator().manual_seed(seed)
-        train_set, validation_set = torch.utils.data.random_split(full_train_set,
-                                                           [train_size,
-                                                            validation_size],
-                                                           rng)
-    elif config.dataset == 'mvtec_loco':
+        train_set, validation_set = torch.utils.data.random_split(dataset=full_train_set,
+                                                                  lengths=[train_size, validation_size],
+                                                                  generator=rng)
+    # MVTec LOCO는 검증 세트가 따로 제공됨
+    elif config.dataset == 'MVTEC_LOCO':
         train_set = full_train_set
-        validation_set = ImageFolderWithoutTarget(
-            os.path.join(dataset_path, config.subdataset, 'validation'),
-            transform=transforms.Lambda(train_transform))
+        validation_set = ImageFolderWithoutTarget(root=os.path.join(dataset_path, config.subdataset, 'validation'),
+                                                  transform=transforms.Lambda(train_transform))
     else:
         raise Exception('Unknown config.dataset')
 
-
+    # DataLoader 생성 // 역할: 데이터셋에서 데이터를 가져오고, 배치 단위로 모델에 공급하는 유틸리티
     train_loader = DataLoader(train_set, batch_size=1, shuffle=True, num_workers=4, pin_memory=True)
     train_loader_infinite = InfiniteDataloader(train_loader)
     validation_loader = DataLoader(validation_set, batch_size=1)
