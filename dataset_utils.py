@@ -10,7 +10,15 @@ def validate_dataset_path(dataset_name):
         return str(dataset_name)
     else:
         raise Exception(f"데이터셋 경로 오류: {dataset_name} 폴더가 존재하지 않습니다.")
-    
+
+
+def make_output_dir(config, isTrain):
+    tail = "train" if isTrain else "test"
+    output_dir = os.path.join("experiments", f"{config.exp_id}_{config.dataset}_{config.subdataset}", tail)
+    os.makedirs(output_dir)
+    return output_dir
+
+
 if __name__ == "__main__":
     # 테스트 코드
     try:

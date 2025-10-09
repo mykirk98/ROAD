@@ -11,13 +11,15 @@ from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium, ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
 from sklearn.metrics import roc_auc_score
 from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
+from dataset_utils import validate_dataset_path, make_output_dir
+from image_transforms import get_default_transform, create_train_transform_function, get_penalty_transform
 from constant import *
 
 def get_argparse():
     parser = argparse.ArgumentParser()
     parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO_AD'])
     parser.add_argument('-s', '--subdataset', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
-    parser.add_argument('-o', '--output_dir', default='output/1')
+    parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
     parser.add_argument('-w', '--weights', default='models/teacher_small.pth')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
@@ -45,11 +47,10 @@ def main():
 
     # GPU 디바이스 설정
     device, selected_gpu = setup_gpu_device(
-        preferred_gpu=config.gpu,
-        memory_threshold=config.gpu_memory_threshold,
-        verbose=True
-    )
-    
+                                preferred_gpu=config.gpu,
+                                memory_threshold=config.gpu_memory_threshold,
+                                verbose=True)
+
     print(f"-훈련 설정:")
     print(f"    - 데이터셋: {config.dataset}/{config.subdataset}")
     print(f"    - 모델 크기: {config.model_size}")
@@ -66,12 +67,9 @@ def main():
     # 데이터셋 경로 검증
     dataset_path = validate_dataset_path(config.dataset)
 
-    # 학습 출력 디렉토리 생성
-    train_output_dir = os.path.join(config.output_dir, 'trainings', config.dataset, config.subdataset)
-    os.makedirs(train_output_dir)
-    # 테스트 출력 디렉토리 생성
-    test_output_dir = os.path.join(config.output_dir, 'anomaly_maps', config.dataset, config.subdataset, 'test')
-    os.makedirs(test_output_dir)
+    # train 및 test 출력 디렉토리 생성
+    train_output_dir = make_output_dir(config, isTrain=True)
+    test_output_dir = make_output_dir(config, isTrain=False)
 
     # 학습 데이터셋 불러오기
     full_train_set = ImageFolderWithoutTarget(
