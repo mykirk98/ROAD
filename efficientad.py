@@ -7,7 +7,8 @@ import itertools
 import os
 import random
 from tqdm import tqdm
-from common import get_autoencoder, get_pdn_small, get_pdn_medium, ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
+from common import get_autoencoder, get_pdn_small, get_pdn_medium
+from data_loaders import ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
 from sklearn.metrics import roc_auc_score
 from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from dataset_utils import *
