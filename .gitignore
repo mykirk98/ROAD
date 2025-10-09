@@ -2,9 +2,9 @@
 /__pycache__
 /models
 /mvtec_ad_evaluation
-/mvtec_anomaly_detection
+/MVTEC_AD
 /mvtec_loco_ad_evaluation
-/mvtec_loco_anomaly_detection
+/MVTEC_LOCO_AD
 /output
 /results
 README.md

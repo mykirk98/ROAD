@@ -29,27 +29,6 @@ def get_argparse():
     parser.add_argument('--show_gpu_status', action='store_true', help='Show all GPU status and exit')
     return parser.parse_args()
 
-# constants
-seed = 42
-out_channels = 384
-image_size = 256
-
-# 이미지 전처리
-default_transform = transforms.Compose([
-    transforms.Resize((image_size, image_size)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]) # imagenet normalization 
-])
-# autoencoder용 이미지 증강 (랜덤 색상 변화)
-transform_ae = transforms.RandomChoice([
-    transforms.ColorJitter(brightness=0.2),
-    transforms.ColorJitter(contrast=0.2),
-    transforms.ColorJitter(saturation=0.2)
-])
-
-# 학습용 이미지 변환 함수
-def train_transform(image):
-    return default_transform(image), default_transform(transform_ae(image))
 
 def main():
     torch.manual_seed(seed)
@@ -61,6 +40,10 @@ def main():
     if config.show_gpu_status:
         print_gpu_status()
         return
+
+    # 이미지 변환 함수들 생성
+    default_transform = get_default_transform(image_size)
+    train_transform = create_train_transform_function(image_size)
 
     # GPU 디바이스 설정
     device, selected_gpu = setup_gpu_device(
@@ -123,14 +106,7 @@ def main():
 
     if pretrain_penalty:
         # load pretraining data for penalty
-        penalty_transform = transforms.Compose([
-            transforms.Resize((2 * image_size, 2 * image_size)),
-            transforms.RandomGrayscale(0.3),
-            transforms.CenterCrop(image_size),
-            transforms.ToTensor(),
-            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224,
-                                                                  0.225])
-        ])
+        penalty_transform = get_penalty_transform(image_size)
         penalty_set = ImageFolderWithoutTarget(config.imagenet_train_path,
                                                transform=penalty_transform)
         penalty_loader = DataLoader(penalty_set, batch_size=1, shuffle=True,
@@ -237,7 +213,8 @@ def main():
                 autoencoder=autoencoder, teacher_mean=teacher_mean,
                 teacher_std=teacher_std, q_st_start=q_st_start,
                 q_st_end=q_st_end, q_ae_start=q_ae_start, q_ae_end=q_ae_end,
-                test_output_dir=None, desc='Intermediate inference', device=device)
+                test_output_dir=None, desc='Intermediate inference', device=device,
+                default_transform=default_transform)
             print('Intermediate image auc: {:.4f}'.format(auc))
 
             # teacher frozen
@@ -263,12 +240,17 @@ def main():
         autoencoder=autoencoder, teacher_mean=teacher_mean,
         teacher_std=teacher_std, q_st_start=q_st_start, q_st_end=q_st_end,
         q_ae_start=q_ae_start, q_ae_end=q_ae_end,
-        test_output_dir=test_output_dir, desc='Final inference', device=device)
+        test_output_dir=test_output_dir, desc='Final inference', device=device,
+        default_transform=default_transform)
     print('Final image auc: {:.4f}'.format(auc))
 
 def test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
          q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir=None,
-         desc='Running inference', device=None):
+         desc='Running inference', device=None, default_transform=None):
+    # default_transform이 제공되지 않은 경우 생성
+    if default_transform is None:
+        default_transform = get_default_transform(256)
+        
     y_true = []
     y_score = []
     for image, target, path in tqdm(test_set, desc=desc):
