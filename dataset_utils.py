@@ -6,7 +6,11 @@ from image_transforms import create_train_transform_function
 import torch
 from torch.utils.data import DataLoader
 
-def get_dataset_path(dataset, cls):
+
+
+
+
+def get_dataset_path(dataset, cls) -> str:
     """
     데이터셋 경로가 존재하는지 검증하고 유효한 경로를 반환
     
@@ -26,7 +30,7 @@ def get_dataset_path(dataset, cls):
         raise Exception(f"데이터셋 경로 오류: {dataset}/{cls} 폴더가 존재하지 않습니다.")
 
 
-def make_output_dir(config, isTrain):
+def make_output_dir(config, isTrain) -> str:
     """
     실험 결과를 저장할 디렉토리 생성 및 경로 반환
     
@@ -46,7 +50,7 @@ def make_output_dir(config, isTrain):
     return output_dir
 
 
-def set_train_val_loader(config):
+def set_train_val_loader(config) -> tuple:
     """
     훈련 및 검증 데이터로더 생성
     Args:
@@ -100,7 +104,7 @@ def set_train_val_loader(config):
 
 #################### 모듈 테스트용 코드 ####################
 if __name__ == "__main__":
-    # 테스트 코드
+    print("=== dataset_utils 테스트 ===")
     try:
         path = get_dataset_path("MVTEC_AD", "bottle")
         print(f"데이터셋 경로가 유효합니다: {path}")

@@ -1,7 +1,10 @@
 from torchvision import transforms
 
 
-def get_default_transform(image_size=256):
+
+
+
+def get_default_transform(image_size=256) -> transforms.Compose:
     """
     기본 이미지 전처리 변환을 반환
     
@@ -18,7 +21,7 @@ def get_default_transform(image_size=256):
     ])
 
 
-def get_autoencoder_transform():
+def get_autoencoder_transform() -> transforms.RandomChoice:
     """
     Autoencoder용 이미지 증강 변환을 반환
     
@@ -32,7 +35,7 @@ def get_autoencoder_transform():
     ])
 
 
-def get_penalty_transform(image_size=256):
+def get_penalty_transform(image_size=256) -> transforms.Compose:
     """
     ImageNet penalty용 이미지 변환을 반환
     
@@ -51,7 +54,7 @@ def get_penalty_transform(image_size=256):
     ])
 
 
-def create_train_transform_function(image_size=256):
+def create_train_transform_function(image_size=256) -> callable:
     """
     훈련용 이미지 변환 함수를 생성하여 반환
     
@@ -63,8 +66,8 @@ def create_train_transform_function(image_size=256):
     """
     default_transform = get_default_transform(image_size)
     transform_ae = get_autoencoder_transform()
-    
-    def train_transform(image):
+
+    def train_transform(image) -> tuple:
         """
         훈련용 이미지 변환 함수
         
@@ -80,7 +83,7 @@ def create_train_transform_function(image_size=256):
 
 
 # 전역 변수로 사용할 변환 함수들 (하위 호환성)
-def get_transforms(image_size=256):
+def get_transforms(image_size=256) -> tuple:
     """
     모든 변환 함수들을 한번에 반환 (하위 호환성용)
     
@@ -97,8 +100,8 @@ def get_transforms(image_size=256):
     return default_transform, transform_ae, train_transform
 
 
+#################### 모듈 테스트용 코드 ####################
 if __name__ == "__main__":
-    # 테스트 코드
     print("=== Image Transforms 테스트 ===")
     
     # 기본 변환 테스트
