@@ -15,14 +15,12 @@ from constant import *
 
 def get_argparse():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO'])
+    parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO_AD'])
     parser.add_argument('-s', '--subdataset', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
     parser.add_argument('-o', '--output_dir', default='output/1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
     parser.add_argument('-w', '--weights', default='models/teacher_small.pth')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
-    # parser.add_argument('-a', '--mvtec_ad_path', default='./mvtec_anomaly_detection', help='Downloaded Mvtec AD dataset')
-    # parser.add_argument('-b', '--mvtec_loco_path', default='./mvtec_loco_anomaly_detection', help='Downloaded Mvtec LOCO dataset')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID (e.g., 0, 1, 2). If not specified or busy, auto-select best available GPU.')
     parser.add_argument('--gpu_memory_threshold', type=float, default=80.0, help='GPU memory usage threshold (%) for auto-selection (default: 80.0)')
@@ -92,7 +90,7 @@ def main():
                                                                   lengths=[train_size, validation_size],
                                                                   generator=rng)
     # MVTec LOCO는 검증 세트가 따로 제공됨
-    elif config.dataset == 'MVTEC_LOCO':
+    elif config.dataset == 'MVTEC_LOCO_AD':
         train_set = full_train_set
         validation_set = ImageFolderWithoutTarget(root=os.path.join(dataset_path, config.subdataset, 'validation'),
                                                   transform=transforms.Lambda(train_transform))
