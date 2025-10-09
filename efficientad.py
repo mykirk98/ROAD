@@ -1,17 +1,17 @@
 import numpy as np
 import tifffile # tiff 이미지 저장용
 import torch
-from torch.utils.data import DataLoader # DataLoader 불러오기
 import argparse # argument parser
 import itertools
 import os
 import random
 from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium
-from tools.dataset_utils import *
+from tools.dataset_utils import (ImageFolderWithPath, 
+                                get_dataset_path, make_output_dir, set_train_val_loader, set_penalty_loader)
 from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
-from image_transforms import get_default_transform, get_penalty_transform
+from image_transforms import get_default_transform
 from constants import *
 
 
@@ -57,14 +57,9 @@ def main():
     print(f"    - 모델 크기: {config.model_size}")
     print(f"    - 디바이스: {device}")
     print(f"    - 훈련 스텝: {config.train_steps:,}")
+    print(f"    - ImageNet 패널티: {'활성화' if config.imagenet_train_path != 'none' else '비활성화'}")
     print()
 
-    # ImageNet 사전훈련 패널티 사용 여부
-    if config.imagenet_train_path == 'none':
-        pretrain_penalty = False
-    else:
-        pretrain_penalty = True
-        
     # 데이터셋 경로 검증
     dataset_path = get_dataset_path(config.dataset, config.cls)
 
@@ -77,16 +72,8 @@ def main():
     # 테스트 데이터셋 생성
     test_set = ImageFolderWithPath(os.path.join(dataset_path, 'test'))
 
-    if pretrain_penalty:
-        # load pretraining data for penalty
-        penalty_transform = get_penalty_transform(IMG_SIZE)
-        penalty_set = ImageFolderWithoutTarget(config.imagenet_train_path,
-                                               transform=penalty_transform)
-        penalty_loader = DataLoader(penalty_set, batch_size=1, shuffle=True,
-                                    num_workers=4, pin_memory=True)
-        penalty_loader_infinite = InfiniteDataloader(penalty_loader)
-    else:
-        penalty_loader_infinite = itertools.repeat(None)
+    # ImageNet 패널티 데이터로더 설정
+    penalty_loader_infinite = set_penalty_loader(config.imagenet_train_path)
 
     # create models and determine weights path automatically
     if config.model_size == 'small':

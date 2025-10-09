@@ -1,8 +1,9 @@
 import os
+import itertools
 from torchvision.datasets import ImageFolder
 from torchvision import transforms
 from constants import *
-from image_transforms import create_train_transform_function
+from image_transforms import create_train_transform_function, get_penalty_transform
 import torch
 from torch.utils.data import DataLoader
 
@@ -157,6 +158,33 @@ def set_train_val_loader(config) -> tuple:
                             batch_size=1)
     
     return train_loader, train_loader_inf, val_loader
+
+
+def set_penalty_loader(imagenet_train_path: str):
+    """
+    ImageNet 사전훈련 패널티를 위한 데이터로더 설정
+    
+    Args:
+        imagenet_train_path (str): ImageNet 훈련 데이터 경로 ('none'이면 패널티 비활성화)
+        image_size (int): 이미지 크기 (기본값: IMG_SIZE)
+    
+    Returns:
+        InfiniteDataloader or itertools.repeat: 패널티 데이터로더 또는 None 반복자
+    """
+    if imagenet_train_path == 'none':
+        # 패널티 비활성화: None을 무한히 반복하는 iterator 반환
+        return itertools.repeat(None)
+    else:
+        # ImageNet 패널티 활성화: 실제 데이터로더 생성
+        penalty_transform = get_penalty_transform(IMG_SIZE)
+        penalty_set = ImageFolderWithoutTarget(imagenet_train_path,
+                                               transform=penalty_transform)
+        penalty_loader = DataLoader(penalty_set, 
+                                   batch_size=1, 
+                                   shuffle=True,
+                                   num_workers=4, 
+                                   pin_memory=True)
+        return InfiniteDataloader(penalty_loader)
 
 
 #################### 모듈 테스트용 코드 ####################
