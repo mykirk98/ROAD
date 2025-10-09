@@ -31,9 +31,9 @@ def get_argparse():
 
 
 def main():
-    torch.manual_seed(seed)
-    np.random.seed(seed)
-    random.seed(seed)
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+    random.seed(SEED)
 
     config = get_argparse()
     # GPU 상태 확인 옵션
@@ -41,9 +41,8 @@ def main():
         print_gpu_status()
         return
 
-    # 이미지 변환 함수들 생성
-    default_transform = get_default_transform(image_size)
-    train_transform = create_train_transform_function(image_size)
+    # 이미지 변환 함수 생성
+    default_transform = get_default_transform(IMG_SIZE)
 
     # GPU 디바이스 설정
     device, selected_gpu = setup_gpu_device(
@@ -102,7 +101,7 @@ def main():
 
     if pretrain_penalty:
         # load pretraining data for penalty
-        penalty_transform = get_penalty_transform(image_size)
+        penalty_transform = get_penalty_transform(IMG_SIZE)
         penalty_set = ImageFolderWithoutTarget(config.imagenet_train_path,
                                                transform=penalty_transform)
         penalty_loader = DataLoader(penalty_set, batch_size=1, shuffle=True,
@@ -113,16 +112,16 @@ def main():
 
     # create models
     if config.model_size == 'small':
-        teacher = get_pdn_small(out_channels)
-        student = get_pdn_small(2 * out_channels)
+        teacher = get_pdn_small(OUT_CHANNELS)
+        student = get_pdn_small(2 * OUT_CHANNELS)
     elif config.model_size == 'medium':
-        teacher = get_pdn_medium(out_channels)
-        student = get_pdn_medium(2 * out_channels)
+        teacher = get_pdn_medium(OUT_CHANNELS)
+        student = get_pdn_medium(2 * OUT_CHANNELS)
     else:
         raise Exception()
     state_dict = torch.load(config.weights, map_location='cpu')
     teacher.load_state_dict(state_dict)
-    autoencoder = get_autoencoder(out_channels)
+    autoencoder = get_autoencoder(OUT_CHANNELS)
 
     # teacher frozen
     teacher.eval()
@@ -153,13 +152,13 @@ def main():
         with torch.no_grad():
             teacher_output_st = teacher(image_st)
             teacher_output_st = (teacher_output_st - teacher_mean) / teacher_std
-        student_output_st = student(image_st)[:, :out_channels]
+        student_output_st = student(image_st)[:, :OUT_CHANNELS]
         distance_st = (teacher_output_st - student_output_st) ** 2
         d_hard = torch.quantile(distance_st, q=0.999)
         loss_hard = torch.mean(distance_st[distance_st >= d_hard])
 
         if image_penalty is not None:
-            student_output_penalty = student(image_penalty)[:, :out_channels]
+            student_output_penalty = student(image_penalty)[:, :OUT_CHANNELS]
             loss_penalty = torch.mean(student_output_penalty**2)
             loss_st = loss_hard + loss_penalty
         else:
@@ -169,7 +168,7 @@ def main():
         with torch.no_grad():
             teacher_output_ae = teacher(image_ae)
             teacher_output_ae = (teacher_output_ae - teacher_mean) / teacher_std
-        student_output_ae = student(image_ae)[:, out_channels:]
+        student_output_ae = student(image_ae)[:, OUT_CHANNELS:]
         distance_ae = (teacher_output_ae - ae_output)**2
         distance_stae = (ae_output - student_output_ae)**2
         loss_ae = torch.mean(distance_ae)
@@ -288,10 +287,10 @@ def predict(image, teacher, student, autoencoder, teacher_mean, teacher_std,
     teacher_output = (teacher_output - teacher_mean) / teacher_std
     student_output = student(image)
     autoencoder_output = autoencoder(image)
-    map_st = torch.mean((teacher_output - student_output[:, :out_channels])**2,
+    map_st = torch.mean((teacher_output - student_output[:, :OUT_CHANNELS])**2,
                         dim=1, keepdim=True)
     map_ae = torch.mean((autoencoder_output -
-                         student_output[:, out_channels:])**2,
+                         student_output[:, OUT_CHANNELS:])**2,
                         dim=1, keepdim=True)
     if q_st_start is not None:
         map_st = 0.1 * (map_st - q_st_start) / (q_st_end - q_st_start)
