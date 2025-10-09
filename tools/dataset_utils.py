@@ -1,5 +1,5 @@
 import os
-from utils.data_loaders import ImageFolderWithoutTarget, InfiniteDataloader
+from tools.data_loaders import ImageFolderWithoutTarget, InfiniteDataloader
 from torchvision import transforms
 from constants import *
 from image_transforms import create_train_transform_function
