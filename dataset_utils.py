@@ -47,6 +47,14 @@ def make_output_dir(config, isTrain):
 
 
 def set_train_val_loader(config):
+    """
+    훈련 및 검증 데이터로더 생성
+    Args:
+        config: 설정 객체 (dataset, cls 포함)
+
+    Returns:
+        tuple: 훈련 및 검증 데이터로더
+    """
     dataset_path = get_dataset_path(config.dataset, config.cls)
     # 학습 및 검증에 사용할 이미지 변환 함수 생성
     # 기능: 이미지 크기 조정 및 정규화
@@ -56,6 +64,7 @@ def set_train_val_loader(config):
                                 root=os.path.join(dataset_path, 'train'),
                                 transform=transforms.Lambda(train_transform)
     )
+    
     # MVTec AD는 검증 세트가 따로 제공되지 않음
     if config.dataset == "MVTEC_AD":
         # 훈련 셋의 10%를 검증 세트로 분할
@@ -88,10 +97,12 @@ def set_train_val_loader(config):
     
     return train_loader, train_loader_inf, val_loader
 
+
+#################### 모듈 테스트용 코드 ####################
 if __name__ == "__main__":
     # 테스트 코드
     try:
-        path = get_dataset_path("some_dataset")
+        path = get_dataset_path("MVTEC_AD", "bottle")
         print(f"데이터셋 경로가 유효합니다: {path}")
     except Exception as e:
         print(e)

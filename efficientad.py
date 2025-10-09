@@ -17,7 +17,7 @@ from constants import *
 def myArgParser():
     parser = argparse.ArgumentParser()
     parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO_AD'])
-    parser.add_argument('-s', '--cls', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
+    parser.add_argument('-c', '--cls', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
     parser.add_argument('-w', '--weights', default='models/teacher_small.pth')
