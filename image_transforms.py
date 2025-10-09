@@ -1,13 +1,3 @@
-#!/usr/bin/python
-# -*- coding: utf-8 -*-
-"""
-이미지 변환 및 전처리 관련 함수들
-- 기본 이미지 전처리 (리사이즈, 정규화)
-- Autoencoder용 이미지 증강
-- 훈련용 이미지 변환 함수
-- 테스트용 이미지 변환 함수
-"""
-
 from torchvision import transforms
 
 

@@ -1,6 +1,10 @@
 import os
-
-
+from common import ImageFolderWithoutTarget, InfiniteDataloader
+from torchvision import transforms
+from constants import *
+from image_transforms import create_train_transform_function
+import torch
+from torch.utils.data import DataLoader
 
 def get_dataset_path(dataset, subdataset):
     """
@@ -41,6 +45,48 @@ def make_output_dir(config, isTrain):
     
     return output_dir
 
+
+def set_train_val_loader(config):
+    dataset_path = get_dataset_path(config.dataset, config.subdataset)
+    # 학습 및 검증에 사용할 이미지 변환 함수 생성
+    # 기능: 이미지 크기 조정 및 정규화
+    train_transform = create_train_transform_function(IMG_SIZE)
+
+    full_train_set = ImageFolderWithoutTarget(
+                                root=os.path.join(dataset_path, 'train'),
+                                transform=transforms.Lambda(train_transform)
+    )
+    # MVTec AD는 검증 세트가 따로 제공되지 않음
+    if config.dataset == "MVTEC_AD":
+        # 훈련 셋의 10%를 검증 세트로 분할
+        train_size = int(0.9 * len(full_train_set))
+        val_size = len(full_train_set) - train_size
+        rng = torch.Generator().manual_seed(SEED)  # 재현성을 위해 시드 고정
+        
+        # 훈련 셋과 검증 셋으로 분할
+        train_set, val_set = torch.utils.data.random_split(dataset=full_train_set,
+                                                           lengths=[train_size, val_size],
+                                                           generator=rng)
+    # MVTec LOCO는 검증 세트가 따로 제공됨
+    elif config.dataset == "MVTEC_LOCO_AD":
+        train_set = full_train_set
+        # 검증 세트는 별도로 불러옴
+        val_set = ImageFolderWithoutTarget(root=os.path.join(dataset_path, 'validation'),
+                                           transform=transforms.Lambda(train_transform))
+    else:
+        raise Exception(f"지원하지 않는 데이터셋: {config.dataset}")
+    
+    # 데이터로더 생성
+    train_loader = DataLoader(dataset=train_set,
+                              batch_size=1,
+                              shuffle=True,
+                              num_workers=4,
+                              pin_memory=True)
+    train_loader_inf = InfiniteDataloader(train_loader)
+    val_loader = DataLoader(dataset=val_set,
+                            batch_size=1)
+    
+    return train_loader, train_loader_inf, val_loader
 
 if __name__ == "__main__":
     # 테스트 코드

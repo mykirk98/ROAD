@@ -2,7 +2,6 @@ import numpy as np
 import tifffile # tiff 이미지 저장용
 import torch
 from torch.utils.data import DataLoader # DataLoader 불러오기
-from torchvision import transforms  # 이미지 전처리용
 import argparse # argument parser
 import itertools
 import os
@@ -11,11 +10,11 @@ from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium, ImageFolderWithoutTarget, ImageFolderWithPath, InfiniteDataloader
 from sklearn.metrics import roc_auc_score
 from gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
-from dataset_utils import validate_dataset_path, make_output_dir
-from image_transforms import get_default_transform, create_train_transform_function, get_penalty_transform
-from constant import *
+from dataset_utils import *
+from image_transforms import get_default_transform, get_penalty_transform
+from constants import *
 
-def get_argparse():
+def myArgParser():
     parser = argparse.ArgumentParser()
     parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO_AD'])
     parser.add_argument('-s', '--subdataset', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
@@ -35,7 +34,7 @@ def main():
     np.random.seed(SEED)
     random.seed(SEED)
 
-    config = get_argparse()
+    config = myArgParser()
     # GPU 상태 확인 옵션
     if config.show_gpu_status:
         print_gpu_status()
@@ -64,40 +63,16 @@ def main():
         pretrain_penalty = True
         
     # 데이터셋 경로 검증
-    dataset_path = validate_dataset_path(config.dataset)
+    dataset_path = get_dataset_path(config.dataset, config.subdataset)
 
     # train 및 test 출력 디렉토리 생성
     train_output_dir = make_output_dir(config, isTrain=True)
     test_output_dir = make_output_dir(config, isTrain=False)
 
-    # 학습 데이터셋 불러오기
-    full_train_set = ImageFolderWithoutTarget(
-                                        os.path.join(dataset_path, config.subdataset, 'train'),
-                                        transform=transforms.Lambda(train_transform))
-    # 테스트 데이터셋 불러오기 (레이블과 경로 포함)
-    test_set = ImageFolderWithPath(os.path.join(dataset_path, config.subdataset, 'test'))
-    
-    # MVTec AD는 검증 세트가 따로 제공되지 않음 -> 훈련 세트의 10%를 검증 세트로 분할
-    if config.dataset == 'MVTEC_AD':
-        # mvtec dataset paper recommend 10% validation set
-        train_size = int(0.9 * len(full_train_set))
-        validation_size = len(full_train_set) - train_size
-        rng = torch.Generator().manual_seed(seed)
-        train_set, validation_set = torch.utils.data.random_split(dataset=full_train_set,
-                                                                  lengths=[train_size, validation_size],
-                                                                  generator=rng)
-    # MVTec LOCO는 검증 세트가 따로 제공됨
-    elif config.dataset == 'MVTEC_LOCO_AD':
-        train_set = full_train_set
-        validation_set = ImageFolderWithoutTarget(root=os.path.join(dataset_path, config.subdataset, 'validation'),
-                                                  transform=transforms.Lambda(train_transform))
-    else:
-        raise Exception('Unknown config.dataset')
-
-    # DataLoader 생성 // 역할: 데이터셋에서 데이터를 가져오고, 배치 단위로 모델에 공급하는 유틸리티
-    train_loader = DataLoader(train_set, batch_size=1, shuffle=True, num_workers=4, pin_memory=True)
-    train_loader_infinite = InfiniteDataloader(train_loader)
-    validation_loader = DataLoader(validation_set, batch_size=1)
+    # 학습, 검증 데이터로더 생성
+    train_loader, train_loader_infinite, validation_loader = set_train_val_loader(config)
+    # 테스트 데이터셋 생성
+    test_set = ImageFolderWithPath(os.path.join(dataset_path, 'test'))
 
     if pretrain_penalty:
         # load pretraining data for penalty
