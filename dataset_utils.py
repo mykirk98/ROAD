@@ -6,13 +6,13 @@ from image_transforms import create_train_transform_function
 import torch
 from torch.utils.data import DataLoader
 
-def get_dataset_path(dataset, subdataset):
+def get_dataset_path(dataset, cls):
     """
     데이터셋 경로가 존재하는지 검증하고 유효한 경로를 반환
     
     Args:
         dataset (str): 데이터셋 루트 경로
-        subdataset (str): 서브셋 이름 (예: "bottle", "cable" 등)
+        cls (str): 하위 클래스 이름 (예: "bottle", "cable" 등)
     
     Returns:
         str: 유효한 데이터셋 경로
@@ -20,10 +20,10 @@ def get_dataset_path(dataset, subdataset):
     Raises:
         Exception: 경로가 존재하지 않을 때
     """
-    if os.path.exists(os.path.join(dataset, subdataset)):
-        return str(os.path.join(dataset, subdataset))
+    if os.path.exists(os.path.join(dataset, cls)):
+        return str(os.path.join(dataset, cls))
     else:
-        raise Exception(f"데이터셋 경로 오류: {dataset}/{subdataset} 폴더가 존재하지 않습니다.")
+        raise Exception(f"데이터셋 경로 오류: {dataset}/{cls} 폴더가 존재하지 않습니다.")
 
 
 def make_output_dir(config, isTrain):
@@ -31,7 +31,7 @@ def make_output_dir(config, isTrain):
     실험 결과를 저장할 디렉토리 생성 및 경로 반환
     
     Args:
-        config: 설정 객체 (dataset, subdataset, exp_id 포함)
+        config: 설정 객체 (dataset, cls, exp_id 포함)
         isTrain (bool): True면 훈련용, False면 테스트용 디렉토리 생성
     
     Returns:
@@ -39,15 +39,15 @@ def make_output_dir(config, isTrain):
     """
     tail = "train" if isTrain else "test"
     shorty = "AD" if config.dataset == "MVTEC_AD" else "LOCO"
-    
-    output_dir = os.path.join("experiments", f"{config.exp_id}_{shorty}_{config.subdataset}", tail)
+
+    output_dir = os.path.join("experiments", f"{config.exp_id}_{shorty}_{config.cls}", tail)
     os.makedirs(output_dir)
     
     return output_dir
 
 
 def set_train_val_loader(config):
-    dataset_path = get_dataset_path(config.dataset, config.subdataset)
+    dataset_path = get_dataset_path(config.dataset, config.cls)
     # 학습 및 검증에 사용할 이미지 변환 함수 생성
     # 기능: 이미지 크기 조정 및 정규화
     train_transform = create_train_transform_function(IMG_SIZE)

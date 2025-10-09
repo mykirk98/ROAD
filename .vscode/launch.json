@@ -18,7 +18,7 @@
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
                 "--dataset", "MVTEC_AD",
-                "--subdataset", "cable",
+                "--cls", "cable",
                 "--exp_id", "99",
                 // "--model_size", "medium",
                 // "--weights", "models/teacher_medium.pth"
@@ -34,7 +34,7 @@
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
                 "--dataset", "mvtec_ad",
-                "--subdataset", "bottle",
+                "--cls", "bottle",
                 "--train_steps", "100",
                 "--model_size", "small"
             ],
@@ -48,7 +48,7 @@
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
                 "--dataset", "mvtec_ad",
-                "--subdataset", "cable",
+                "--cls", "cable",
                 "--model_size", "medium"
             ],
             "console": "integratedTerminal",
