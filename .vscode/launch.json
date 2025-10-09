@@ -21,7 +21,6 @@
                 "--cls", "cable",
                 "--exp_id", "99",
                 // "--model_size", "medium",
-                // "--weights", "models/teacher_medium.pth"
                 "--gpu", "6", 
             ],
             "console": "integratedTerminal",

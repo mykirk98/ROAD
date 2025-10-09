@@ -25,7 +25,6 @@ def myArgParser():
     parser.add_argument('-c', '--cls', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
-    parser.add_argument('-w', '--weights', default='models/teacher_small.pth')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID (e.g., 0, 1, 2). If not specified or busy, auto-select best available GPU.')
@@ -90,16 +89,21 @@ def main():
     else:
         penalty_loader_infinite = itertools.repeat(None)
 
-    # create models
+    # create models and determine weights path automatically
     if config.model_size == 'small':
         teacher = get_pdn_small(OUT_CHANNELS)
         student = get_pdn_small(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_small.pth'
     elif config.model_size == 'medium':
         teacher = get_pdn_medium(OUT_CHANNELS)
         student = get_pdn_medium(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_medium.pth'
     else:
-        raise Exception()
-    state_dict = torch.load(config.weights, map_location='cpu')
+        raise Exception(f"Unsupported model_size: {config.model_size}")
+    
+    # Load pre-trained teacher weights
+    print(f"Loading teacher weights from: {weights_path}")
+    state_dict = torch.load(weights_path, map_location='cpu')
     teacher.load_state_dict(state_dict)
     autoencoder = get_autoencoder(OUT_CHANNELS)
 

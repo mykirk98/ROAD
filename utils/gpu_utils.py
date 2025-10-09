@@ -229,6 +229,7 @@ def print_gpu_status():
         print()
 
 
+##################### 모듈 테스트용 코드 ####################
 if __name__ == "__main__":
     # 모듈 테스트
     print("GPU Utils 테스트")
