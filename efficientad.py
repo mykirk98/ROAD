@@ -1,14 +1,15 @@
 import numpy as np
 import tifffile # tiff 이미지 저장용
 import torch
-import argparse # argument parser
+import argparse
 import itertools
 import os
 import random
 from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium
 from tools.dataset_utils import (ImageFolderWithPath, 
-                                get_dataset_path, make_output_dir, set_train_val_loader, set_penalty_loader)
+                                get_dataset_path, make_output_dir, set_train_val_loader, 
+                                set_penalty_loader, teacher_normalization)
 from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from image_transforms import get_default_transform
@@ -294,52 +295,6 @@ def map_normalization(validation_loader, teacher, student, autoencoder,
     q_ae_end = torch.quantile(maps_ae, q=0.995)
     return q_st_start, q_st_end, q_ae_start, q_ae_end
 
-@torch.no_grad()
-def teacher_normalization(teacher, train_loader, device=None):
-    """
-    채널별 평균과 표준편차를 계산하여 반환
-    
-    Args:
-        teacher: 사전 훈련된 teacher 모델
-        train_loader: 훈련 데이터로더
-        device: 모델과 데이터를 로드할 디바이스 (CPU 또는 GPU)
-    
-    Returns:
-        channel_mean: 각 채널의 평균값 (1, C, 1, 1) 형태의 텐서
-        channel_std: 각 채널의 표준편차값 (1, C, 1, 1) 형태의 텐서
-    """
-
-    mean_outputs = []
-    # 모든 훈련 이미지에 대해 평균 계산
-    for train_image, _ in tqdm(train_loader, desc='Computing mean of features'):
-        if is_cuda_device(device):
-            train_image = train_image.to(device)
-        
-        teacher_output = teacher(train_image)   # (B, C, H, W) = (1, 384, 64, 64)
-        mean_output = torch.mean(teacher_output, dim=[0, 2, 3]) # (384,) - 해당 채널의 평균
-        mean_outputs.append(mean_output)
-    # 전체 데이터셋의 채널별 평균
-    channel_mean = torch.mean(torch.stack(mean_outputs), dim=0)
-    channel_mean = channel_mean[None, :, None, None]    # (1, 384, 1, 1) 형태로 reshape
-
-    mean_distances = []
-    # 모든 훈련 이미지에 대해 표준편차 계산
-    for train_image, _ in tqdm(train_loader, desc='Computing std of features'):
-        if is_cuda_device(device):
-            train_image = train_image.to(device)
-        
-        teacher_output = teacher(train_image)   # (B, C, H, W) = (1, 384, 64, 64)
-        # 채널별 분산
-        distance = (teacher_output - channel_mean) ** 2
-        mean_distance = torch.mean(distance, dim=[0, 2, 3]) # (384,) - 해당 채널의 분산
-        mean_distances.append(mean_distance)
-    # 전체 데이터셋의 채널별 분산
-    channel_var = torch.mean(torch.stack(mean_distances), dim=0)
-    channel_var = channel_var[None, :, None, None]  # (1, 384, 1, 1) 형태로 reshape
-    # 채널별 표준편차
-    channel_std = torch.sqrt(channel_var)
-
-    return channel_mean, channel_std
 
 if __name__ == '__main__':
     main()
