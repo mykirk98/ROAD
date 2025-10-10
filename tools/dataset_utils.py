@@ -188,6 +188,7 @@ def set_penalty_loader(imagenet_train_path: str):
         return InfiniteDataloader(penalty_loader)
 
 
+@torch.no_grad()    # 단순 통계 계산 목적 - 그래디언트 계산 안함
 def teacher_normalization(teacher, train_loader, device=None):
     """
     Teacher 네트워크의 출력을 정규화하기 위한 채널별 평균과 표준편차 계산
