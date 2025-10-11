@@ -34,14 +34,14 @@ class ImageFolderWithPath(ImageFolder):
     PyTorch는 ImageFolder가 (이미지, 레이블) 튜플을 반환하도록 설계되어 있음
     PyTorch는 경로를 함께 반환하는 기능을 따로 제공하지 않음
     """
-    def __getitem__(self, index):
+    def __getitem__(self, index: int) -> tuple:
         path, target = self.samples[index]
         sample, target = super().__getitem__(index)
         # 이미지, 타겟, 경로 모두 반환
         return sample, target, path
 
 
-def InfiniteDataloader(loader):
+def InfiniteDataloader(loader: DataLoader) -> iter:
     """
     무한으로 데이터를 제공하는 제너레이터
     DataLoader는 기본적으로 epoch마다 데이터를 한 번씩만 순회
@@ -69,7 +69,7 @@ def InfiniteDataloader(loader):
 # Dataset Utility Functions
 # =============================================================================
 
-def get_dataset_path(dataset, cls) -> str:
+def get_dataset_path(dataset: str, cls: str) -> str:
     """
     데이터셋 경로가 존재하는지 검증하고 유효한 경로를 반환
     
@@ -89,7 +89,7 @@ def get_dataset_path(dataset, cls) -> str:
         raise Exception(f"데이터셋 경로 오류: {dataset}/{cls} 폴더가 존재하지 않습니다.")
 
 
-def make_output_dir(config, isTrain) -> str:
+def make_output_dir(config, isTrain: bool) -> str:
     """
     실험 결과를 저장할 디렉토리 생성 및 경로 반환
     
@@ -189,7 +189,7 @@ def set_penalty_loader(imagenet_train_path: str):
 
 
 @torch.no_grad()    # 단순 통계 계산 목적 - 그래디언트 계산 안함
-def teacher_normalization(teacher, train_loader, device=None):
+def teacher_normalization(teacher: torch.nn.Module, train_loader: DataLoader, device=None) -> tuple:
     """
     Teacher 네트워크의 출력을 정규화하기 위한 채널별 평균과 표준편차 계산
     

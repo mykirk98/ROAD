@@ -1,3 +1,4 @@
+from typing import Optional
 import numpy as np
 import tifffile # tiff 이미지 저장용
 import torch
@@ -109,11 +110,18 @@ def main():
     # teacher의 채널별 평균과 표준편차 계산
     teacher_mean, teacher_std = teacher_normalization(teacher, train_loader, device=device)
 
-    optimizer = torch.optim.Adam(itertools.chain(student.parameters(),
-                                                 autoencoder.parameters()),
-                                 lr=1e-4, weight_decay=1e-5)
-    scheduler = torch.optim.lr_scheduler.StepLR(
-        optimizer, step_size=int(0.95 * config.train_steps), gamma=0.1)
+    # 옵티마이저, 스케줄러 초기화
+    optimizer = torch.optim.Adam(params=itertools.chain(student.parameters(),
+                                                        autoencoder.parameters()
+                                                        ),
+                                 lr=1e-4,
+                                 weight_decay=1e-5)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer=optimizer,
+                                                step_size=int(0.95 * config.train_steps),
+                                                gamma=0.1)
+    
+    
+    print("==========훈련 시작==========")
     tqdm_obj = tqdm(range(config.train_steps))
     for iteration, (image_st, image_ae), image_penalty in zip(
             tqdm_obj, train_loader_infinite, penalty_loader_infinite):
@@ -176,7 +184,7 @@ def main():
                 student=student, autoencoder=autoencoder,
                 teacher_mean=teacher_mean, teacher_std=teacher_std,
                 desc='Intermediate map normalization', device=device)
-            auc = test(
+            auc = inference(
                 test_set=test_set, teacher=teacher, student=student,
                 autoencoder=autoencoder, teacher_mean=teacher_mean,
                 teacher_std=teacher_std, q_st_start=q_st_start,
@@ -203,7 +211,7 @@ def main():
         validation_loader=validation_loader, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
         teacher_std=teacher_std, desc='Final map normalization', device=device)
-    auc = test(
+    auc = inference(
         test_set=test_set, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
         teacher_std=teacher_std, q_st_start=q_st_start, q_st_end=q_st_end,
@@ -212,7 +220,7 @@ def main():
         default_transform=default_transform)
     print('Final image auc: {:.4f}'.format(auc))
 
-def test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+def inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
          q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir=None,
          desc='Running inference', device=None, default_transform=None):
     # default_transform이 제공되지 않은 경우 생성

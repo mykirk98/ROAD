@@ -6,7 +6,7 @@ from typing import Optional, Tuple
 
 
 
-def is_cuda_device(device) -> bool:
+def is_cuda_device(device: torch.device) -> bool:
     """
     디바이스가 CUDA GPU인지 확인하는 헬퍼 함수
     
@@ -200,7 +200,7 @@ def setup_gpu_device(preferred_gpu: Optional[int] = None, memory_threshold: floa
         return device, -1  # -1은 CPU를 의미
 
 
-def print_gpu_status():
+def print_gpu_status() -> None:
     """
     현재 모든 GPU의 상태를 출력
     """
