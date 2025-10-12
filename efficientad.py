@@ -8,6 +8,7 @@ import random
 from tqdm import tqdm
 from core.teacher import get_pdn_small, get_pdn_medium, teacher_normalization
 from core.autoencoder import get_autoencoder
+from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
 from tools.dataset_utils import (ImageFolderWithPath, 
                                 get_dataset_path, make_output_dir, 
                                 create_teacher_norm_loader, create_train_val_loaders,
@@ -16,8 +17,6 @@ from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from image_transforms import get_default_transform
 from constants import *
-
-
 
 
 
@@ -71,7 +70,7 @@ def main():
     test_output_dir = make_output_dir(config, isTrain=False)
 
     # 학습, 검증 데이터로더 생성 (실제 훈련용)
-    train_loader_infinite, validation_loader = create_train_val_loaders(config)
+    train_loader, validation_loader = create_train_val_loaders(config)
     # 테스트 데이터셋 생성
     test_set = ImageFolderWithPath(os.path.join(dataset_path, 'test'))
 
@@ -124,7 +123,7 @@ def main():
     
     print("==========훈련 시작==========")
     tqdm_obj = tqdm(range(config.train_steps))
-    for iteration, (image_st, image_ae), image_penalty in zip(tqdm_obj, train_loader_infinite, penalty_loader_infinite):
+    for iteration, (image_st, image_ae), image_penalty in zip(tqdm_obj, train_loader, penalty_loader_infinite):
         if is_cuda_device(device):
             image_st = image_st.to(device)
             image_ae = image_ae.to(device)
@@ -206,11 +205,12 @@ def main():
     torch.save(student, os.path.join(train_output_dir, 'student_final.pth'))
     torch.save(autoencoder, os.path.join(train_output_dir,
                                          'autoencoder_final.pth'))
-
+    # validation
     q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
         validation_loader=validation_loader, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
         teacher_std=teacher_std, desc='Final map normalization', device=device)
+    # inference
     auc = inference(
         test_set=test_set, teacher=teacher, student=student,
         autoencoder=autoencoder, teacher_mean=teacher_mean,
@@ -239,10 +239,10 @@ def inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std
         if is_cuda_device(device):
             image = image.to(device)
 
-        # 🔄 1단계: compute anomaly maps
+        # compute anomaly maps
         local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
 
-        # 🔄 2단계: combine them
+        # combine them
         map_combined = combine_anomaly_maps(local_map, global_map, q_st_start, q_st_end, q_ae_start, q_ae_end)
 
         # resize to original image size
@@ -268,96 +268,6 @@ def inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std
 
     auc = roc_auc_score(y_true=y_true, y_score=y_score)
     return auc * 100
-
-
-@torch.no_grad()
-def compute_local_N_global_maps(image: torch.Tensor,        teacher: torch.nn.Module,
-                                student: torch.nn.Module,   autoencoder: torch.nn.Module,
-                                teacher_mean: torch.Tensor, teacher_std: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """
-    Local (student-teacher) 및 Global (student-autoencoder) anomaly map을 계산
-    
-    Args:
-        image: 입력 이미지 배치 (B, 3, H, W)
-        teacher: 사전 훈련된 teacher 모델 (eval 모드)
-        student: 훈련된 student 모델 (eval 모드)
-        autoencoder: 훈련된 autoencoder 모델 (eval 모드)
-        teacher_mean: teacher 출력의 채널별 평균 (1, C, 1, 1)
-        teacher_std: teacher 출력의 채널별 표준편차 (1, C, 1, 1)
-        
-    Returns:
-        tuple: (local_map, global_map)
-            - local_map: Student-Teacher 기반 이상 맵 (B, 1, H, W)
-            - global_map: Autoencoder 기반 이상 맵 (B, 1, H, W)
-    """
-    # teacher 출력 정규화
-    teacher_output = teacher(image)
-    teacher_output = (teacher_output - teacher_mean) / teacher_std
-    # student 및 autoencoder 출력 계산
-    student_output = student(image)
-    autoencoder_output = autoencoder(image)
-    # local_map 계산
-    local_map = torch.mean((teacher_output - student_output[:, :OUT_CHANNELS]) ** 2, dim=1, keepdim=True)
-    # global_map 계산
-    global_map = torch.mean((autoencoder_output - student_output[:, OUT_CHANNELS:]) ** 2, dim=1, keepdim=True)
-
-    return local_map, global_map
-
-
-@torch.no_grad()
-def combine_anomaly_maps(local_map: torch.Tensor, global_map: torch.Tensor,
-                         q_st_start: float, q_st_end: float,
-                         q_ae_start: float, q_ae_end: float) -> torch.Tensor:
-    """
-    정규화된 local/global anomaly map을 결합하여 최종 anomaly map 생성
-
-    Args:
-        local_map: Student-Teacher 기반 anomaly map (B, 1, H, W)
-        global_map: Autoencoder 기반 anomaly map (B, 1, H, W)
-        q_st_start: Student-Teacher map 정규화 시작 값
-        q_st_end: Student-Teacher map 정규화 끝 값
-        q_ae_start: Autoencoder map 정규화 시작 값
-        q_ae_end: Autoencoder map 정규화 끝 값
-
-    Returns:
-        combined_map: 정규화된 이상 맵의 평균 결합 (B, 1, H, W)
-    """
-    local_map = 0.1 * (local_map - q_st_start) / (q_st_end - q_st_start)
-    global_map = 0.1 * (global_map - q_ae_start) / (q_ae_end - q_ae_start)
-    combined_map = 0.5 * local_map + 0.5 * global_map
-
-    return combined_map
-
-
-
-@torch.no_grad()
-def map_normalization(validation_loader, teacher, student, autoencoder,
-                      teacher_mean, teacher_std, desc='Map normalization', device=None):
-    
-    local_maps = []     # X_ST
-    global_maps = []    # X_AE
-    
-    for image, _ in tqdm(validation_loader, desc=desc):
-        if is_cuda_device(device):
-            image = image.to(device)
-
-        # 이상 맵 계산
-        local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
-
-        local_maps.append(local_map)
-        global_maps.append(global_map)
-        
-    # (N, 1, H, W) → (N * H * W,) 형태로 결합
-    local_maps = torch.cat(local_maps)  # (N, 1, H, W)
-    global_maps = torch.cat(global_maps)
-
-    # 분위수(quantile) 계산
-    q_st_start = torch.quantile(local_maps, q=0.9)
-    q_st_end = torch.quantile(local_maps, q=0.995)
-    q_ae_start = torch.quantile(global_maps, q=0.9)
-    q_ae_end = torch.quantile(global_maps, q=0.995)
-
-    return q_st_start, q_st_end, q_ae_start, q_ae_end
 
 
 
