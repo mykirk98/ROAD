@@ -7,6 +7,8 @@ from image_transforms import create_train_transform_function, get_penalty_transf
 import torch
 from torch.utils.data import DataLoader
 from tqdm import tqdm
+from tools.gpu_utils import is_cuda_device
+
 
 
 
@@ -178,14 +180,15 @@ def set_penalty_loader(imagenet_train_path: str):
     else:
         # ImageNet 패널티 활성화: 실제 데이터로더 생성
         penalty_transform = get_penalty_transform(IMG_SIZE)
-        penalty_set = ImageFolderWithoutTarget(imagenet_train_path,
+        penalty_set = ImageFolderWithoutTarget(root=imagenet_train_path,
                                                transform=penalty_transform)
-        penalty_loader = DataLoader(penalty_set, 
+        penalty_loader = DataLoader(dataset=penalty_set, 
                                    batch_size=1, 
                                    shuffle=True,
                                    num_workers=4, 
                                    pin_memory=True)
-        return InfiniteDataloader(penalty_loader)
+        
+        return InfiniteDataloader(loader=penalty_loader)
 
 
 @torch.no_grad()    # 단순 통계 계산 목적 - 그래디언트 계산 안함
@@ -205,14 +208,7 @@ def teacher_normalization(teacher: torch.nn.Module, train_loader: DataLoader, de
         tuple: (channel_mean, channel_std)
             - channel_mean: 각 채널의 평균값 (1, C, 1, 1) 형태의 텐서
             - channel_std: 각 채널의 표준편차값 (1, C, 1, 1) 형태의 텐서
-    
-    Example:
-        >>> teacher_mean, teacher_std = teacher_normalization(teacher, train_loader, device)
-        >>> normalized_output = (teacher_output - teacher_mean) / teacher_std
     """
-    # GPU 유틸리티 함수 import (순환 import 방지를 위해 함수 내부에서 import)
-    from tools.gpu_utils import is_cuda_device
-
     # 한 번의 반복문으로 평균과 분산을 동시에 계산 (성능 개선)
     mean_outputs = []
     teacher_outputs = []  # Teacher 출력을 저장하여 두 번째 패스에서 재사용

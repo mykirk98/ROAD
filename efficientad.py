@@ -123,8 +123,7 @@ def main():
     
     print("==========훈련 시작==========")
     tqdm_obj = tqdm(range(config.train_steps))
-    for iteration, (image_st, image_ae), image_penalty in zip(
-            tqdm_obj, train_loader_infinite, penalty_loader_infinite):
+    for iteration, (image_st, image_ae), image_penalty in zip(tqdm_obj, train_loader_infinite, penalty_loader_infinite):
         if is_cuda_device(device):
             image_st = image_st.to(device)
             image_ae = image_ae.to(device)
@@ -220,44 +219,52 @@ def main():
         default_transform=default_transform)
     print('Final image auc: {:.4f}'.format(auc))
 
+@torch.no_grad()
 def inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
-         q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir=None,
-         desc='Running inference', device=None, default_transform=None):
-    # default_transform이 제공되지 않은 경우 생성
+              q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir=None,
+              desc='Running inference', device=None, default_transform=None):
     if default_transform is None:
         default_transform = get_default_transform(256)
         
     y_true = []
     y_score = []
+    
     for image, target, path in tqdm(test_set, desc=desc):
         orig_width = image.width
         orig_height = image.height
-        image = default_transform(image)
-        image = image[None]
+
+        image = default_transform(image).unsqueeze(0)  # shape: (1, 3, H, W)
+
         if is_cuda_device(device):
             image = image.to(device)
-        map_combined, map_st, map_ae = predict(
-            image=image, teacher=teacher, student=student,
-            autoencoder=autoencoder, teacher_mean=teacher_mean,
-            teacher_std=teacher_std, q_st_start=q_st_start, q_st_end=q_st_end,
-            q_ae_start=q_ae_start, q_ae_end=q_ae_end)
-        map_combined = torch.nn.functional.pad(map_combined, (4, 4, 4, 4))
-        map_combined = torch.nn.functional.interpolate(
-            map_combined, (orig_height, orig_width), mode='bilinear')
-        map_combined = map_combined[0, 0].cpu().numpy()
 
+        # compute anomaly maps
+        local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
+
+        # combine them
+        map_combined = combine_anomaly_maps(local_map, global_map, q_st_start, q_st_end, q_ae_start, q_ae_end)
+
+        # resize to original image size
+        map_combined = torch.nn.functional.pad(map_combined, (4, 4, 4, 4))
+        map_combined = torch.nn.functional.interpolate(map_combined,
+                                                       size=(orig_height, orig_width),
+                                                       mode='bilinear')
+        map_combined = map_combined[0, 0].cpu().numpy()  # shape: (H, W)
+
+        # Save map
         defect_class = os.path.basename(os.path.dirname(path))
         if test_output_dir is not None:
-            img_nm = os.path.split(path)[1].split('.')[0]
-            if not os.path.exists(os.path.join(test_output_dir, defect_class)):
-                os.makedirs(os.path.join(test_output_dir, defect_class))
-            file = os.path.join(test_output_dir, defect_class, img_nm + '.tiff')
-            tifffile.imwrite(file, map_combined)
+            img_nm = os.path.splitext(os.path.basename(path))[0]
+            save_dir = os.path.join(test_output_dir, defect_class)
+            os.makedirs(save_dir, exist_ok=True)
+            tifffile.imwrite(os.path.join(save_dir, img_nm + '.tiff'), map_combined)
 
+        # compute image-level anomaly score
         y_true_image = 0 if defect_class == 'good' else 1
         y_score_image = np.max(map_combined)
         y_true.append(y_true_image)
         y_score.append(y_score_image)
+
     auc = roc_auc_score(y_true=y_true, y_score=y_score)
     return auc * 100
 
@@ -322,25 +329,30 @@ def combine_anomaly_maps(local_map: torch.Tensor, global_map: torch.Tensor,
 @torch.no_grad()
 def map_normalization(validation_loader, teacher, student, autoencoder,
                       teacher_mean, teacher_std, desc='Map normalization', device=None):
-    maps_st = []
-    maps_ae = []
-    # ignore augmented ae image
+    local_maps = []
+    global_maps = []
+    
     for image, _ in tqdm(validation_loader, desc=desc):
         if is_cuda_device(device):
             image = image.to(device)
-        map_combined, map_st, map_ae = predict(
-            image=image, teacher=teacher, student=student,
-            autoencoder=autoencoder, teacher_mean=teacher_mean,
-            teacher_std=teacher_std)
-        maps_st.append(map_st)
-        maps_ae.append(map_ae)
-    maps_st = torch.cat(maps_st)
-    maps_ae = torch.cat(maps_ae)
-    q_st_start = torch.quantile(maps_st, q=0.9)
-    q_st_end = torch.quantile(maps_st, q=0.995)
-    q_ae_start = torch.quantile(maps_ae, q=0.9)
-    q_ae_end = torch.quantile(maps_ae, q=0.995)
+
+        # compute maps
+        local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
+
+        local_maps.append(local_map)
+        global_maps.append(global_map)
+
+    local_maps = torch.cat(local_maps)  # (N, 1, H, W)
+    global_maps = torch.cat(global_maps)
+
+    # quantile 정규화 범위 계산
+    q_st_start = torch.quantile(local_maps, q=0.9)
+    q_st_end = torch.quantile(local_maps, q=0.995)
+    q_ae_start = torch.quantile(global_maps, q=0.9)
+    q_ae_end = torch.quantile(global_maps, q=0.995)
+
     return q_st_start, q_st_end, q_ae_start, q_ae_end
+
 
 
 if __name__ == '__main__':
