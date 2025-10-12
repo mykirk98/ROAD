@@ -111,24 +111,51 @@ def make_output_dir(config, isTrain: bool) -> str:
     return output_dir
 
 
-def set_train_val_loader(config) -> tuple:
+def create_teacher_norm_loader(config) -> DataLoader:
     """
-    훈련 및 검증 데이터로더 생성
+    Teacher 정규화를 위한 데이터로더 생성 (통계량 계산 전용)
+    
     Args:
         config: 설정 객체 (dataset, cls 포함)
 
     Returns:
-        tuple: 훈련 및 검증 데이터로더
+        DataLoader: Teacher 정규화용 데이터로더 (최적화된 설정으로 생성)
     """
     dataset_path = get_dataset_path(config.dataset, config.cls)
-    # 학습 및 검증에 사용할 이미지 변환 함수 생성
-    # 기능: 이미지 크기 조정 및 정규화
     train_transform = create_train_transform_function(IMG_SIZE)
 
+    # 전체 훈련 데이터셋 로드 (teacher 통계량 계산을 위해)
     full_train_set = ImageFolderWithoutTarget(
-                                root=os.path.join(dataset_path, 'train'),
-                                transform=transforms.Lambda(train_transform)
+        root=os.path.join(dataset_path, 'train'),
+        transform=transforms.Lambda(train_transform)
     )
+    
+    # Teacher 정규화용: 실험 결과에 따른 최적 설정 (batch_size=1이 가장 빠름)
+    normalization_loader = DataLoader(dataset=full_train_set,
+                                      batch_size=1,   # 실험 결과: batch_size=1이 가장 빠르고 정확함
+                                      shuffle=False,  # 통계량 계산에는 순서 무관
+                                      num_workers=4,
+                                      pin_memory=True
+                                      )
+    
+    return normalization_loader
+
+
+def create_train_val_loaders(config) -> tuple:
+    """
+    훈련 및 검증 데이터로더 생성 (실제 학습용)
+    
+    Args:
+        config: 설정 객체 (dataset, cls 포함)
+
+    Returns:
+        tuple: (train_loader_infinite, validation_loader)
+    """
+    dataset_path = get_dataset_path(config.dataset, config.cls)
+    train_transform = create_train_transform_function(IMG_SIZE)
+
+    full_train_set = ImageFolderWithoutTarget(root=os.path.join(dataset_path, 'train'),
+                                              transform=transforms.Lambda(train_transform))
     
     # MVTec AD는 검증 세트가 따로 제공되지 않음
     if config.dataset == "MVTEC_AD":
@@ -150,17 +177,19 @@ def set_train_val_loader(config) -> tuple:
     else:
         raise Exception(f"지원하지 않는 데이터셋: {config.dataset}")
     
-    # 데이터로더 생성
+    # 실제 훈련용 데이터로더 생성
     train_loader = DataLoader(dataset=train_set,
                               batch_size=1,
                               shuffle=True,
                               num_workers=4,
                               pin_memory=True)
+    
     train_loader_inf = InfiniteDataloader(train_loader)
+    
     val_loader = DataLoader(dataset=val_set,
                             batch_size=1)
     
-    return train_loader, train_loader_inf, val_loader
+    return train_loader_inf, val_loader
 
 
 def set_penalty_loader(imagenet_train_path: str):
@@ -182,11 +211,11 @@ def set_penalty_loader(imagenet_train_path: str):
         penalty_transform = get_penalty_transform(IMG_SIZE)
         penalty_set = ImageFolderWithoutTarget(root=imagenet_train_path,
                                                transform=penalty_transform)
-        penalty_loader = DataLoader(dataset=penalty_set, 
-                                   batch_size=1, 
-                                   shuffle=True,
-                                   num_workers=4, 
-                                   pin_memory=True)
+        penalty_loader = DataLoader(dataset=penalty_set,
+                                    batch_size=1,
+                                    shuffle=True,
+                                    num_workers=4,
+                                    pin_memory=True)
         
         return InfiniteDataloader(loader=penalty_loader)
 

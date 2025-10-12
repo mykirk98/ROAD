@@ -1,4 +1,3 @@
-from typing import Optional
 import numpy as np
 import tifffile # tiff 이미지 저장용
 import torch
@@ -9,7 +8,8 @@ import random
 from tqdm import tqdm
 from common import get_autoencoder, get_pdn_small, get_pdn_medium
 from tools.dataset_utils import (ImageFolderWithPath, 
-                                get_dataset_path, make_output_dir, set_train_val_loader, 
+                                get_dataset_path, make_output_dir, 
+                                create_teacher_norm_loader, create_train_val_loaders,
                                 set_penalty_loader, teacher_normalization)
 from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
@@ -69,15 +69,15 @@ def main():
     train_output_dir = make_output_dir(config, isTrain=True)
     test_output_dir = make_output_dir(config, isTrain=False)
 
-    # 학습, 검증 데이터로더 생성
-    train_loader, train_loader_infinite, validation_loader = set_train_val_loader(config)
+    # 학습, 검증 데이터로더 생성 (실제 훈련용)
+    train_loader_infinite, validation_loader = create_train_val_loaders(config)
     # 테스트 데이터셋 생성
     test_set = ImageFolderWithPath(os.path.join(dataset_path, 'test'))
 
     # ImageNet 패널티 데이터로더 설정
     penalty_loader_infinite = set_penalty_loader(config.imagenet_train_path)
 
-    # create models and determine weights path automatically
+    # 모델 초기화
     if config.model_size == 'small':
         teacher = get_pdn_small(OUT_CHANNELS)
         student = get_pdn_small(2 * OUT_CHANNELS)
@@ -90,17 +90,17 @@ def main():
         raise Exception(f"Unsupported model_size: {config.model_size}")
     autoencoder = get_autoencoder(OUT_CHANNELS)
     
-    # Load pre-trained teacher weights
+    # teacher 사전 훈련된 가중치 로드
     state_dict = torch.load(weights_path, map_location='cpu')
     teacher.load_state_dict(state_dict)
     print(f"Loaded teacher weights from: {weights_path}")
 
-    # teacher frozen, student and autoencoder training
+    # teacher는 frozen, student와 autoencoder는 훈련
     teacher.eval()
     student.train()
     autoencoder.train()
 
-    # Move models to GPU if available
+    # 모델을 GPU로 이동
     if is_cuda_device(device):
         teacher.to(device)
         student.to(device)
@@ -108,14 +108,14 @@ def main():
         print(f"모든 모델이 {device}로 이동되었습니다.")
 
     # teacher의 채널별 평균과 표준편차 계산
-    teacher_mean, teacher_std = teacher_normalization(teacher, train_loader, device=device)
+    teacher_norm_loader = create_teacher_norm_loader(config)
+    teacher_mean, teacher_std = teacher_normalization(teacher, teacher_norm_loader, device=device)
 
     # 옵티마이저, 스케줄러 초기화
     optimizer = torch.optim.Adam(params=itertools.chain(student.parameters(),
                                                         autoencoder.parameters()
                                                         ),
-                                 lr=1e-4,
-                                 weight_decay=1e-5)
+                                 lr=1e-4,   weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.StepLR(optimizer=optimizer,
                                                 step_size=int(0.95 * config.train_steps),
                                                 gamma=0.1)
@@ -238,10 +238,10 @@ def inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std
         if is_cuda_device(device):
             image = image.to(device)
 
-        # compute anomaly maps
+        # 🔄 1단계: compute anomaly maps
         local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
 
-        # combine them
+        # 🔄 2단계: combine them
         map_combined = combine_anomaly_maps(local_map, global_map, q_st_start, q_st_end, q_ae_start, q_ae_end)
 
         # resize to original image size
