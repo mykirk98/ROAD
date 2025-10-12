@@ -6,11 +6,12 @@ import itertools
 import os
 import random
 from tqdm import tqdm
-from common import get_autoencoder, get_pdn_small, get_pdn_medium
+from core.teacher import get_pdn_small, get_pdn_medium, teacher_normalization
+from core.autoencoder import get_autoencoder
 from tools.dataset_utils import (ImageFolderWithPath, 
                                 get_dataset_path, make_output_dir, 
                                 create_teacher_norm_loader, create_train_val_loaders,
-                                set_penalty_loader, teacher_normalization)
+                                set_penalty_loader)
 from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from image_transforms import get_default_transform
@@ -289,12 +290,15 @@ def compute_local_N_global_maps(image: torch.Tensor,        teacher: torch.nn.Mo
             - local_map: Student-Teacher 기반 이상 맵 (B, 1, H, W)
             - global_map: Autoencoder 기반 이상 맵 (B, 1, H, W)
     """
+    # teacher 출력 정규화
     teacher_output = teacher(image)
     teacher_output = (teacher_output - teacher_mean) / teacher_std
+    # student 및 autoencoder 출력 계산
     student_output = student(image)
     autoencoder_output = autoencoder(image)
-
+    # local_map 계산
     local_map = torch.mean((teacher_output - student_output[:, :OUT_CHANNELS]) ** 2, dim=1, keepdim=True)
+    # global_map 계산
     global_map = torch.mean((autoencoder_output - student_output[:, OUT_CHANNELS:]) ** 2, dim=1, keepdim=True)
 
     return local_map, global_map
@@ -329,23 +333,25 @@ def combine_anomaly_maps(local_map: torch.Tensor, global_map: torch.Tensor,
 @torch.no_grad()
 def map_normalization(validation_loader, teacher, student, autoencoder,
                       teacher_mean, teacher_std, desc='Map normalization', device=None):
-    local_maps = []
-    global_maps = []
+    
+    local_maps = []     # X_ST
+    global_maps = []    # X_AE
     
     for image, _ in tqdm(validation_loader, desc=desc):
         if is_cuda_device(device):
             image = image.to(device)
 
-        # compute maps
+        # 이상 맵 계산
         local_map, global_map = compute_local_N_global_maps(image, teacher, student, autoencoder, teacher_mean, teacher_std)
 
         local_maps.append(local_map)
         global_maps.append(global_map)
-
+        
+    # (N, 1, H, W) → (N * H * W,) 형태로 결합
     local_maps = torch.cat(local_maps)  # (N, 1, H, W)
     global_maps = torch.cat(global_maps)
 
-    # quantile 정규화 범위 계산
+    # 분위수(quantile) 계산
     q_st_start = torch.quantile(local_maps, q=0.9)
     q_st_end = torch.quantile(local_maps, q=0.995)
     q_ae_start = torch.quantile(global_maps, q=0.9)

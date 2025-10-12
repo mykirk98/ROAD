@@ -12,7 +12,7 @@ from torch.utils.data import DataLoader # 데이터 로딩 유틸리티
 from torchvision import transforms  # 이미지 변환 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
-from common import get_pdn_small, get_pdn_medium
+from core.teacher import get_pdn_small, get_pdn_medium
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 
 

@@ -2,8 +2,6 @@ from torch import nn
 
 
 
-
-
 def get_autoencoder(out_channels=384):
     """
     오토인코더 모델 정의
@@ -85,62 +83,4 @@ def get_autoencoder(out_channels=384):
         nn.Conv2d(in_channels=64, out_channels=out_channels, kernel_size=3, stride=1, padding=1)
     )
 
-    return model
-
-def get_pdn_small(out_channels=384, padding=False):
-    if padding == True:
-        pad_mult = 1
-    else:
-        pad_mult = 0
-
-    model = nn.Sequential(
-        # Conv-1
-        nn.Conv2d(in_channels=3, out_channels=128, kernel_size=4, padding=3 * pad_mult),
-        nn.ReLU(inplace=True),
-        # AvgPool-1
-        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
-        # Conv-2
-        nn.Conv2d(in_channels=128, out_channels=256, kernel_size=4, padding=3 * pad_mult),
-        nn.ReLU(inplace=True),
-        # AvgPool-2
-        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
-        # Conv-3
-        nn.Conv2d(in_channels=256, out_channels=256, kernel_size=3, padding=1 * pad_mult),
-        nn.ReLU(inplace=True),
-        # Conv-4
-        nn.Conv2d(in_channels=256, out_channels=out_channels, kernel_size=4)
-    )
-    
-    return model
-
-def get_pdn_medium(out_channels=384, padding=False):
-    if padding == True:
-        pad_mult = 1
-    else:
-        pad_mult = 0
-        
-    model = nn.Sequential(
-        # Conv-1
-        nn.Conv2d(in_channels=3, out_channels=256, kernel_size=4, padding=3 * pad_mult),
-        nn.ReLU(inplace=True),
-        # AvgPool-1
-        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
-        # Conv-2
-        nn.Conv2d(in_channels=256, out_channels=512, kernel_size=4, padding=3 * pad_mult),
-        nn.ReLU(inplace=True),
-        # AvgPool-2
-        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
-        # Conv-3
-        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=1),
-        nn.ReLU(inplace=True),
-        # Conv-4
-        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=3, padding=1 * pad_mult),
-        nn.ReLU(inplace=True),
-        # Conv-5
-        nn.Conv2d(in_channels=512, out_channels=out_channels, kernel_size=4),
-        nn.ReLU(inplace=True),
-        # Conv-6
-        nn.Conv2d(in_channels=out_channels, out_channels=out_channels, kernel_size=1)
-    )
-    
     return model
