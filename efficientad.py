@@ -19,6 +19,29 @@ from image_transforms import get_default_transform
 from constants import *
 
 
+def set_model_modes(teacher: torch.nn.Module, student: torch.nn.Module, autoencoder: torch.nn.Module, mode='train') -> None:
+    """
+    EfficientAD 모델들의 훈련/평가 모드를 일괄 설정
+    
+    Args:
+        teacher: Teacher 모델 (항상 eval 모드)
+        student: Student 모델
+        autoencoder: Autoencoder 모델
+        mode: 'train' 또는 'eval'
+            - 'train': teacher=eval, student=train, autoencoder=train
+            - 'eval': teacher=eval, student=eval, autoencoder=eval
+    """
+    teacher.eval()  # Teacher는 항상 eval 모드 (frozen)
+    
+    if mode == 'train':
+        student.train()
+        autoencoder.train()
+    elif mode == 'eval':
+        student.eval()
+        autoencoder.eval()
+    else:
+        raise ValueError(f"지원하지 않는 모드: {mode}. 'train' 또는 'eval'을 사용해주세요.")
+
 
 def myArgParser():
     parser = argparse.ArgumentParser()
@@ -96,9 +119,7 @@ def main():
     print(f"Loaded teacher weights from: {weights_path}")
 
     # teacher는 frozen, student와 autoencoder는 훈련
-    teacher.eval()
-    student.train()
-    autoencoder.train()
+    set_model_modes(teacher, student, autoencoder, mode='train')
 
     # 모델을 GPU로 이동
     if is_cuda_device(device):
@@ -174,9 +195,7 @@ def main():
 
         if iteration % 10000 == 0 and iteration > 0:
             # run intermediate evaluation
-            teacher.eval()
-            student.eval()
-            autoencoder.eval()
+            set_model_modes(teacher, student, autoencoder, mode='eval')
 
             q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
                 validation_loader=validation_loader, teacher=teacher,
@@ -193,13 +212,9 @@ def main():
             print('Intermediate image auc: {:.4f}'.format(auc))
 
             # teacher frozen
-            teacher.eval()
-            student.train()
-            autoencoder.train()
+            set_model_modes(teacher, student, autoencoder, mode='train')
 
-    teacher.eval()
-    student.eval()
-    autoencoder.eval()
+    set_model_modes(teacher, student, autoencoder, mode='eval')
 
     torch.save(teacher, os.path.join(train_output_dir, 'teacher_final.pth'))
     torch.save(student, os.path.join(train_output_dir, 'student_final.pth'))
