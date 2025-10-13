@@ -16,32 +16,8 @@ from tools.dataset_utils import (ImageFolderWithPath,
                                 create_teacher_norm_loader, create_train_val_loaders,
                                 set_penalty_loader)
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
-from image_transforms import get_default_transform
+from core.model_utils import set_model_modes
 from constants import *
-
-
-def set_model_modes(T: torch.nn.Module, S: torch.nn.Module, AE: torch.nn.Module, mode='train') -> None:
-    """
-    EfficientAD 모델들의 훈련/평가 모드를 일괄 설정
-    
-    Args:
-        teacher: Teacher 모델 (항상 eval 모드)
-        student: Student 모델
-        autoencoder: Autoencoder 모델
-        mode: 'train' 또는 'eval'
-            - 'train': teacher=eval, student=train, autoencoder=train
-            - 'eval': teacher=eval, student=eval, autoencoder=eval
-    """
-    T.eval()  # Teacher는 항상 eval 모드 (frozen)
-    
-    if mode == 'train':
-        S.train()
-        AE.train()
-    elif mode == 'eval':
-        S.eval()
-        AE.eval()
-    else:
-        raise ValueError(f"지원하지 않는 모드: {mode}. 'train' 또는 'eval'을 사용해주세요.")
 
 
 def myArgParser():

@@ -1,0 +1,28 @@
+"""
+모델 관련 유틸리티 함수들
+"""
+import torch
+
+
+def set_model_modes(teacher: torch.nn.Module, student: torch.nn.Module, autoencoder: torch.nn.Module, mode='train') -> None:
+    """
+    EfficientAD 모델들의 훈련/평가 모드를 일괄 설정
+    
+    Args:
+        teacher: Teacher 모델 (항상 eval 모드)
+        student: Student 모델
+        autoencoder: Autoencoder 모델
+        mode: 'train' 또는 'eval'
+            - 'train': teacher=eval, student=train, autoencoder=train
+            - 'eval': teacher=eval, student=eval, autoencoder=eval
+    """
+    teacher.eval()  # Teacher는 항상 eval 모드 (frozen)
+    
+    if mode == 'train':
+        student.train()
+        autoencoder.train()
+    elif mode == 'eval':
+        student.eval()
+        autoencoder.eval()
+    else:
+        raise ValueError(f"지원하지 않는 모드: {mode}. 'train' 또는 'eval'을 사용해주세요.")
