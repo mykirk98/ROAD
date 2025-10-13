@@ -19,9 +19,10 @@
             "args": [
                 "--dataset", "MVTEC_AD",
                 "--cls", "cable",
-                "--exp_id", "12",
+                "--exp_id", "dummy",
                 // "--model_size", "medium",
-                "--gpu", "6", 
+                "--train_steps", "1000",    // 디버깅용으로 줄임
+                "--gpu", "6",
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
@@ -32,10 +33,19 @@
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
             "args": [
-                "--anomaly_maps_dir", "${workspaceFolder}/experiments/1_AD_cable",
+                "--anomaly_maps_dir", "${workspaceFolder}/experiments/dummy/MVTEC_AD",
                 "--dataset_base_dir", "${workspaceFolder}/MVTEC_AD",
                 "--output_dir", "${workspaceFolder}/eval_results",
                 "--evaluated_objects", "cable"
+            ]
+        },
+        {
+            "name": "EfficientAD - data tabulation",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/mvtec_ad_evaluation/print_metrics.py",
+            "args": [
+                "--metrics_folder", "${workspaceFolder}/eval_results",
             ]
         }
     ]
