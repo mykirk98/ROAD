@@ -25,11 +25,13 @@ def parse_user_arguments():
     """
     parser = argparse.ArgumentParser(description="""Parse user arguments.""")
 
-    parser.add_argument('--anomaly_maps_dir', required=True,
+    parser.add_argument('--anomaly_maps_dir',
+                        required=True,
                         help="""Path to the directory that contains the anomaly
                                 maps of the evaluated method.""")
 
-    parser.add_argument('--dataset_base_dir', required=True,
+    parser.add_argument('--dataset_base_dir',
+                        required=True,
                         help="""Path to the directory that contains the dataset
                                 images of the MVTec AD dataset.""")
 
@@ -38,14 +40,19 @@ def parse_user_arguments():
                                 results. If no output directory is specified,
                                 the results are not written to drive.""")
 
-    parser.add_argument('--pro_integration_limit', type=float, default=0.3,
-                        help="""Integration limit to compute the area under the PRO curve.
-                        Must lie within the interval of (0.0, 1.0].""")
+    parser.add_argument('--pro_integration_limit',
+                        type=float,
+                        default=0.3,
+                        help="""Integration limit to compute the area under
+                                the PRO curve. Must lie within the interval
+                                of (0.0, 1.0].""")
 
-    parser.add_argument('--evaluated_objects', nargs='+',
+    parser.add_argument('--evaluated_objects',
+                        nargs='+',
                         help="""List of objects to be evaluated. By default,
                                 all dataset objects will be evaluated.""",
-                        choices=util.OBJECT_NAMES, default=util.OBJECT_NAMES)
+                        choices=util.OBJECT_NAMES,
+                        default=util.OBJECT_NAMES)
 
     args = parser.parse_args()
 
@@ -90,13 +97,17 @@ def parse_dataset_files(object_name, dataset_base_dir, anomaly_maps_dir):
 
         # If subdir is not 'good', derive corresponding GT names.
         if subdir != 'good':
-            gt_filenames.extend([path.join(gt_base_dir, subdir, file + '_mask.png') for file in test_images])
+            gt_filenames.extend(
+                [path.join(gt_base_dir, subdir, file + '_mask.png')
+                 for file in test_images])
         else:
             # No ground truth maps exist for anomaly-free images.
             gt_filenames.extend([None] * len(test_images))
 
         # Fetch corresponding anomaly maps.
-        prediction_filenames.extend([path.join(anomaly_maps_base_dir, subdir, file) for file in test_images])
+        prediction_filenames.extend(
+            [path.join(anomaly_maps_base_dir, subdir, file)
+             for file in test_images])
 
     print(f"Parsed {len(gt_filenames)} ground truth image files.")
 
@@ -143,10 +154,13 @@ def calculate_au_pro_au_roc(gt_filenames,
             ground_truth.append(np.zeros(prediction.shape))
 
     # Compute the PRO curve.
-    pro_curve = compute_pro(anomaly_maps=predictions, ground_truth_maps=ground_truth)
+    pro_curve = compute_pro(
+        anomaly_maps=predictions,
+        ground_truth_maps=ground_truth)
 
     # Compute the area under the PRO curve.
-    au_pro = util.trapezoid(pro_curve[0], pro_curve[1], x_max=integration_limit)
+    au_pro = util.trapezoid(
+        pro_curve[0], pro_curve[1], x_max=integration_limit)
     au_pro /= integration_limit
     print(f"AU-PRO (FPR limit: {integration_limit}): {au_pro}")
 
@@ -156,8 +170,10 @@ def calculate_au_pro_au_roc(gt_filenames,
     del ground_truth
 
     # Compute the classification ROC curve.
-    roc_curve = compute_classification_roc(anomaly_maps=predictions,
-                        scoring_function=np.max,ground_truth_labels=binary_labels)
+    roc_curve = compute_classification_roc(
+        anomaly_maps=predictions,
+        scoring_function=np.max,
+        ground_truth_labels=binary_labels)
 
     # Compute the area under the classification ROC curve.
     au_roc = util.trapezoid(roc_curve[0], roc_curve[1])
@@ -188,12 +204,18 @@ def main():
 
         # Parse the filenames of all ground truth and corresponding anomaly
         # images for this object.
-        gt_filenames, prediction_filenames = parse_dataset_files(object_name=obj,
-                dataset_base_dir=args.dataset_base_dir, anomaly_maps_dir=args.anomaly_maps_dir)
+        gt_filenames, prediction_filenames = \
+            parse_dataset_files(
+                object_name=obj,
+                dataset_base_dir=args.dataset_base_dir,
+                anomaly_maps_dir=args.anomaly_maps_dir)
 
         # Calculate the PRO and ROC curves.
-        au_pro, au_roc, pro_curve, roc_curve = calculate_au_pro_au_roc(
-                gt_filenames, prediction_filenames, args.pro_integration_limit)
+        au_pro, au_roc, pro_curve, roc_curve = \
+            calculate_au_pro_au_roc(
+                gt_filenames,
+                prediction_filenames,
+                args.pro_integration_limit)
 
         evaluation_dict[obj]['au_pro'] = au_pro
         evaluation_dict[obj]['classification_au_roc'] = au_roc

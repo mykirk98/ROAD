@@ -37,7 +37,9 @@
                 "--dataset_base_dir", "${workspaceFolder}/MVTEC_AD",
                 "--output_dir", "${workspaceFolder}/eval_results",
                 "--evaluated_objects", "cable"
-            ]
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
         },
         {
             "name": "EfficientAD - data tabulation",
