@@ -1,19 +1,20 @@
-import numpy as np
-import tifffile # tiff 이미지 저장용
-import torch
-import argparse
-import itertools
 import os
 import random
+import itertools
+import argparse
 from tqdm import tqdm
+import numpy as np
+import torch
+from sklearn.metrics import roc_auc_score
+import tifffile # tiff 이미지 저장용
 from core.teacher import get_pdn_small, get_pdn_medium, teacher_normalization
 from core.autoencoder import get_autoencoder
 from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
+from core.image_transforms import get_default_transform
 from tools.dataset_utils import (ImageFolderWithPath, 
                                 get_dataset_path, make_output_dir, 
                                 create_teacher_norm_loader, create_train_val_loaders,
                                 set_penalty_loader)
-from sklearn.metrics import roc_auc_score
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from image_transforms import get_default_transform
 from constants import *
@@ -114,7 +115,7 @@ def main():
     autoencoder = get_autoencoder(OUT_CHANNELS)
     
     # teacher 사전 훈련된 가중치 로드
-    state_dict = torch.load(weights_path, map_location='cpu')
+    state_dict = torch.load(f=weights_path, map_location='cpu')
     teacher.load_state_dict(state_dict)
     print(f"Loaded teacher weights from: {weights_path}")
 
@@ -125,7 +126,6 @@ def main():
         teacher.to(device)
         student.to(device)
         autoencoder.to(device)
-        print(f"모든 모델이 {device}로 이동되었습니다.")
 
     # teacher의 채널별 평균과 표준편차 계산
     teacher_norm_loader = create_teacher_norm_loader(config)
@@ -156,9 +156,9 @@ def main():
         student_output_st = student(image_st)[:, :OUT_CHANNELS] # 0:384
         distance_st = (teacher_output_st - student_output_st) ** 2
         # Compute the 0.999-quantile of the d_st
-        d_hard = torch.quantile(distance_st, q=0.999)
+        d_hard = torch.quantile(input=distance_st, q=0.999)
         #Compute the loss L_hard
-        loss_hard = torch.mean(distance_st[distance_st >= d_hard])
+        loss_hard = torch.mean(input=distance_st[distance_st >= d_hard])
         
         # ImageNet penalty loss (if applicable)
         if image_penalty is not None:
@@ -166,7 +166,7 @@ def main():
                 image_penalty = image_penalty.to(device)
             
             student_output_penalty = student(image_penalty)[:, :OUT_CHANNELS]   # 0:384
-            loss_penalty = torch.mean(student_output_penalty**2)
+            loss_penalty = torch.mean(input=student_output_penalty**2)
             loss_st = loss_hard + loss_penalty
         else:
             loss_st = loss_hard
@@ -184,9 +184,9 @@ def main():
         distance_ae = (teacher_output_ae - ae_output)**2
         distance_stae = (ae_output - student_output_ae)**2
         # Compute loss L_AE
-        loss_ae = torch.mean(distance_ae)
+        loss_ae = torch.mean(input=distance_ae)
         # Compute loss L_STAE
-        loss_stae = torch.mean(distance_stae)
+        loss_stae = torch.mean(input=distance_stae)
         # Compute total loss
         loss_total = loss_st + loss_ae + loss_stae
         
@@ -199,39 +199,37 @@ def main():
             tqdm_obj.set_description("Current loss: {:.4f}  ".format(loss_total.item()))
 
         if iteration % 1000 == 0:
-            torch.save(teacher, os.path.join(train_output_dir, 'teacher_tmp.pth'))
-            torch.save(student, os.path.join(train_output_dir, 'student_tmp.pth'))
-            torch.save(autoencoder, os.path.join(train_output_dir, 'autoencoder_tmp.pth'))
+            torch.save(obj=teacher, f=os.path.join(train_output_dir, 'teacher_tmp.pth'))
+            torch.save(obj=student, f=os.path.join(train_output_dir, 'student_tmp.pth'))
+            torch.save(obj=autoencoder, f=os.path.join(train_output_dir, 'autoencoder_tmp.pth'))
 
-        if iteration % 1000 == 0 and iteration > 0:
+        if iteration % 10000 == 0 and iteration > 0:
             set_model_modes(teacher, student, autoencoder, mode='eval')
 
             q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
-                validation_loader=validation_loader, T=teacher, S=student, AE=autoencoder,
-                T_mean=teacher_mean, T_std=teacher_std, desc='Intermediate map normalization', device=device)
-            
-            auc = inference(dataset=test_set, T=teacher, S=student, AE=autoencoder,
-                            T_mean=teacher_mean, T_std=teacher_std,
-                            q_st_a=q_st_start, q_st_b=q_st_end, q_ae_a=q_ae_start, q_ae_b=q_ae_end,
-                            output_dir=None, desc='Intermediate inference', device=device, transform=default_transform)
+                validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
+                desc='Intermediate map normalization', device=device)
+
+            auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+                            q_st_start, q_st_end, q_ae_start, q_ae_end, output_dir=None,
+                            desc='Intermediate inference', device=device, transform=default_transform)
             print('Intermediate image auc: {:.4f}'.format(auc))
 
             set_model_modes(teacher, student, autoencoder, mode='train')
 
     set_model_modes(teacher, student, autoencoder, mode='eval')
 
-    torch.save(teacher, os.path.join(train_output_dir, 'teacher_final.pth'))
-    torch.save(student, os.path.join(train_output_dir, 'student_final.pth'))
-    torch.save(autoencoder, os.path.join(train_output_dir, 'autoencoder_final.pth'))
+    torch.save(obj=teacher, f=os.path.join(train_output_dir, 'teacher_final.pth'))
+    torch.save(obj=student, f=os.path.join(train_output_dir, 'student_final.pth'))
+    torch.save(obj=autoencoder, f=os.path.join(train_output_dir, 'autoencoder_final.pth'))
     # validation
     q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
-        validation_loader=validation_loader, T=teacher, S=student, AE=autoencoder,
-        T_mean=teacher_mean, T_std=teacher_std, desc='Final map normalization', device=device)
+        validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
+        desc='Final map normalization', device=device)
     # inference
-    auc = inference(dataset=test_set, T=teacher, S=student, AE=autoencoder,
-                    T_mean=teacher_mean, T_std=teacher_std,
-                    q_st_a=q_st_start, q_st_b=q_st_end, q_ae_a=q_ae_start, q_ae_b=q_ae_end,
-                    output_dir=test_output_dir, desc='Final inference', device=device, transform=default_transform)
+    auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+                    q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir,
+                    desc='Final inference', device=device, transform=default_transform)
     print('Final image auc: {:.4f}'.format(auc))
 
 @torch.no_grad()
@@ -276,7 +274,7 @@ def inference(dataset, T, S, AE, T_mean, T_std,
 
         # compute image-level anomaly score
         y_true_image = 0 if defect_class == 'good' else 1
-        y_score_image = np.max(map_combined)
+        y_score_image = np.max(a=map_combined)
         y_true.append(y_true_image)
         y_score.append(y_score_image)
 
