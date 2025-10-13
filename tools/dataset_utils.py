@@ -84,7 +84,7 @@ def get_dataset_path(dataset: str, cls: str) -> str:
         Exception: 경로가 존재하지 않을 때
     """
     if os.path.exists(os.path.join(dataset, cls)):
-        return str(os.path.join(dataset, cls))
+        return os.path.join(dataset, cls)
     else:
         raise Exception(f"데이터셋 경로 오류: {dataset}/{cls} 폴더가 존재하지 않습니다.")
 
@@ -101,10 +101,9 @@ def make_output_dir(config, isTrain: bool) -> str:
         str: 생성된 디렉토리 경로
     """
     tail = "train" if isTrain else "test"
-    shorty = "AD" if config.dataset == "MVTEC_AD" else "LOCO"
 
-    output_dir = os.path.join("experiments", f"{config.exp_id}_{shorty}_{config.cls}", tail)
-    os.makedirs(output_dir)
+    output_dir = os.path.join("experiments", config.exp_id, config.dataset, config.cls, tail)
+    os.makedirs(output_dir, exist_ok=True)
     
     return output_dir
 
