@@ -175,24 +175,19 @@ def main():
         if iteration % 10 == 0:
             tqdm_obj.set_description("Current loss: {:.4f}  ".format(loss_total.item()))
 
-        if iteration % 1000 == 0:
-            torch.save(obj=teacher, f=os.path.join(train_output_dir, 'teacher_tmp.pth'))
-            torch.save(obj=student, f=os.path.join(train_output_dir, 'student_tmp.pth'))
-            torch.save(obj=autoencoder, f=os.path.join(train_output_dir, 'autoencoder_tmp.pth'))
-
-        if iteration % 10000 == 0 and iteration > 0:
-            set_model_modes(teacher, student, autoencoder, mode='eval')
-
-            q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
-                validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
-                desc='Intermediate map normalization', device=device)
-
-            auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
-                            q_st_start, q_st_end, q_ae_start, q_ae_end, output_dir=None,
-                            desc='Intermediate inference', device=device, transform=default_transform)
-            print('Intermediate image auc: {:.4f}'.format(auc))
-
-            set_model_modes(teacher, student, autoencoder, mode='train')
+        # if iteration % 10000 == 0 and iteration > 0:
+        #     set_model_modes(teacher, student, autoencoder, mode='eval')
+        #
+        #     q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
+        #         validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
+        #         desc='Intermediate map normalization', device=device)
+        #
+        #     auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+        #                     q_st_start, q_st_end, q_ae_start, q_ae_end, output_dir=None,
+        #                     desc='Intermediate inference', device=device, transform=default_transform)
+        #     print('Intermediate image auc: {:.4f}'.format(auc))
+        #
+        #     set_model_modes(teacher, student, autoencoder, mode='train')
 
     set_model_modes(teacher, student, autoencoder, mode='eval')
 
