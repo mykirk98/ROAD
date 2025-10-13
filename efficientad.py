@@ -7,7 +7,8 @@ import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
 import tifffile # tiff 이미지 저장용
-from core.teacher import get_pdn_small, get_pdn_medium, teacher_normalization
+from core.teacher import get_pdn_small, get_pdn_medium
+from core.normalization import teacher_normalization
 from core.autoencoder import get_autoencoder
 from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
 from core.image_transforms import get_default_transform
