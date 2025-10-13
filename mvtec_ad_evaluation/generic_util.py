@@ -77,37 +77,35 @@ def trapezoid(x, y, x_max=None):
 
 
 def read_tiff(file_path_no_ext, exts=('.tif', '.tiff', '.TIF', '.TIFF')):
-    """Read a TIFF file from a given path without the TIFF extension.
+    """
+    확장자 없는 경로에서 TIFF 파일을 읽어옵니다.
+    EfficientAD에서 생성된 이상 맵(anomaly map) TIFF 파일을 읽는 데 사용됩니다.
 
     Args:
-        file_path_no_ext: Path to the TIFF file without a file extension.
-        exts: TIFF extensions to consider when searching for the file.
+        file_path_no_ext (str): 확장자를 제외한 파일 경로
+        exts (tuple): 검색할 TIFF 확장자 목록 (기본값: 일반적인 TIFF 확장자들)
+
+    Returns:
+        np.ndarray: 읽어온 TIFF 이미지 배열 (보통 float32 타입의 2D 배열)
 
     Raises:
-        FileNotFoundError: The given file path does not exist with any of the
-          given extensions.
-        IOError: The given file path exists with multiple of the given
-          extensions.
+        FileNotFoundError: 지정된 경로에 TIFF 파일이 없는 경우
+        IOError: 여러 개의 TIFF 파일이 발견되어 어떤 것을 선택할지 모호한 경우
     """
-    # Get all file paths that exist
-    file_paths = []
-    for ext in exts:
-        # Make sure the file path does not already end with a tiff extension.
-        assert not file_path_no_ext.endswith(ext)
-        file_path = file_path_no_ext + ext
-        if os.path.exists(file_path):
-            file_paths.append(file_path)
+    # 모든 가능한 확장자로 파일 존재 여부 확인
+    existing_files = [file_path_no_ext + ext for ext in exts if os.path.exists(file_path_no_ext + ext)]
 
-    if len(file_paths) == 0:
-        raise FileNotFoundError('Could not find a file with a TIFF extension'
-                                f' at {file_path_no_ext}')
-    elif len(file_paths) > 1:
-        raise IOError('Found multiple files with a TIFF extension at'
-                      f' {file_path_no_ext}'
-                      '\nPlease specify which TIFF extension to use via the'
-                      ' `exts` parameter of this function.')
+    # 예외 상황 처리
+    if not existing_files:
+        raise FileNotFoundError(f'TIFF 파일을 찾을 수 없습니다: {file_path_no_ext}')
+    
+    if len(existing_files) > 1:
+        raise IOError(f'여러 개의 TIFF 파일이 발견되었습니다: {file_path_no_ext}\n'
+                      f'발견된 파일들: {existing_files}\n'
+                      f'exts 매개변수로 특정 확장자를 지정하세요.')
 
-    return tiff.imread(file_paths[0])
+    # TIFF 파일 읽기 및 반환
+    return tiff.imread(existing_files[0])
 
 
 def generate_toy_dataset(num_images, image_width, image_height, gt_size):
