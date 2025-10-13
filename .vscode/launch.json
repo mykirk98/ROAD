@@ -12,14 +12,14 @@
             "console": "integratedTerminal"
         },
         {
-            "name": "EfficientAD - MVTec Bottle",
+            "name": "EfficientAD - Train & Inference",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
                 "--dataset", "MVTEC_AD",
                 "--cls", "cable",
-                "--exp_id", "99",
+                "--exp_id", "12",
                 // "--model_size", "medium",
                 "--gpu", "6", 
             ],
@@ -27,31 +27,16 @@
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "EfficientAD - 빠른 테스트 (적은 스텝)",
+            "name": "EfficientAD - Evaluation",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/efficientad.py",
+            "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
             "args": [
-                "--dataset", "mvtec_ad",
-                "--cls", "bottle",
-                "--train_steps", "100",
-                "--model_size", "small"
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "name": "EfficientAD - Cable 데이터셋",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/efficientad.py",
-            "args": [
-                "--dataset", "mvtec_ad",
-                "--cls", "cable",
-                "--model_size", "medium"
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
+                "--anomaly_maps_dir", "${workspaceFolder}/experiments/1_AD_cable",
+                "--dataset_base_dir", "${workspaceFolder}/MVTEC_AD",
+                "--output_dir", "${workspaceFolder}/eval_results",
+                "--evaluated_objects", "cable"
+            ]
         }
     ]
 }
