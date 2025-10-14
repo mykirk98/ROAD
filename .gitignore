@@ -5,5 +5,7 @@
 /MVTEC_LOCO_AD
 /experiments
 /results
+/eval_results
 README.md
 *LICENSE*
+logs

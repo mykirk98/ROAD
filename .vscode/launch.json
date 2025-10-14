@@ -19,9 +19,9 @@
             "args": [
                 "--dataset", "MVTEC_AD",
                 "--cls", "cable",
-                "--exp_id", "dummy",
-                // "--model_size", "medium",
-                "--train_steps", "1000",    // 디버깅용으로 줄임
+                "--exp_id", "1",
+                "--model_size", "medium",
+                // "--train_steps", "1000",    // 디버깅용으로 줄임
                 "--gpu", "6",
             ],
             "console": "integratedTerminal",
