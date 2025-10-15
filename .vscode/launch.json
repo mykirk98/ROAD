@@ -17,7 +17,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
-                "--dataset", "MVTEC_AD",
+                "--dataset", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
                 "--cls", "cable", 
                 "--exp_id", "optimized_ae",
                 "--model_size", "medium", 
@@ -33,7 +33,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
-                "--dataset", "MVTEC_AD",
+                "--dataset", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
                 "--cls", "cable",
                 "--exp_id", "original",
                 "--model_size", "medium",
@@ -44,15 +44,28 @@
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "EfficientAD - Evaluation",
+            "name": "MVTec-AD : Single Experiment Evaluation",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
             "args": [
-                "--anomaly_maps_dir", "${workspaceFolder}/experiments/dummy/MVTEC_AD",
-                "--dataset_base_dir", "${workspaceFolder}/MVTEC_AD",
-                "--output_dir", "${workspaceFolder}/eval_results",
-                "--evaluated_objects", "cable"
+                "--anomaly_maps_dir", "${workspaceFolder}/experiments/medium&autoencoder/MVTEC_AD",
+                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
+                "--output_dir", "${workspaceFolder}/evaluation",
+                "--evaluated_object", "cable"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "MVTec-AD: Multiple Experiments Evaluation",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_multiple_experiments.py",
+            "args": [
+                "--experiment_configs", "${workspaceFolder}/mvtec_ad_evaluation/experiment_configs.json",
+                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
+                "--output_dir", "${workspaceFolder}/evaluation"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
@@ -63,7 +76,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/print_metrics.py",
             "args": [
-                "--metrics_folder", "${workspaceFolder}/eval_results",
+                "--metrics_folder", "${workspaceFolder}/evaluation/experiment_id_1",
             ]
         }
     ]

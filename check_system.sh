@@ -17,7 +17,7 @@ echo
 
 # 2. 데이터셋 확인
 echo "📁 데이터셋 확인:"
-DATASET_PATH="./MVTEC_AD"
+DATASET_PATH="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 CLASSES=("zipper" "wood" "tile" "leather" "grid" "carpet")
 
 if [ -d "$DATASET_PATH" ]; then
