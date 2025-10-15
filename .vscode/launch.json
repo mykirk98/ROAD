@@ -12,17 +12,33 @@
             "console": "integratedTerminal"
         },
         {
-            "name": "EfficientAD - Train & Inference",
+            "name": "EfficientAD - Train & Inference (Optimized AutoEncoder)",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
             "args": [
                 "--dataset", "MVTEC_AD",
+                "--cls", "cable", 
+                "--exp_id", "optimized_ae",
+                "--model_size", "medium", 
+                // "--train_steps", "1000",    // 최적화된 모델 테스트용
+                "--gpu", "6"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "EfficientAD - Train & Inference (Original)",
+            "type": "debugpy", 
+            "request": "launch",
+            "program": "${workspaceFolder}/efficientad.py",
+            "args": [
+                "--dataset", "MVTEC_AD",
                 "--cls", "cable",
-                "--exp_id", "1",
+                "--exp_id", "original",
                 "--model_size", "medium",
-                // "--train_steps", "1000",    // 디버깅용으로 줄임
-                "--gpu", "6",
+                "--train_steps", "1000", 
+                "--gpu", "6"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"

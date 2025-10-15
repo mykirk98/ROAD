@@ -11,21 +11,24 @@ echo
 cd /home/gpuadmin/changseong/myEfficientAD
 
 # Python 환경 활성화 (필요한 경우 주석 해제)
-# source activate your_env_name
+source activate efficientad
 
 # 로그 디렉토리 생성
 LOG_DIR="./logs"
 mkdir -p $LOG_DIR
 
 # 실험 설정
-DATASET="MVTEC_AD"
-EXP_ID="1" 
-MODEL_SIZE="medium"
-
+# DATASET="MVTEC_AD"
+DATASET="MVTEC_LOCO_AD"
 # 각 객체 클래스와 할당된 GPU 목록
-# CLASSES=("zipper" "wood" "tile" "leather" "grid" "carpet")
-CLASSES=("bottle" "cable" "capsule" "hazelnut" "metal_nut" "screw" "pill")
-GPUS=(0 1 2 3 4 5 6)
+# ALL_MVTEC_AD_CLASSES=("bottle" "cable" "capsule" "carpet" "grid" "hazelnut" "leather" "metal_nut" "pill" "screw" "tile" "toothbrush" "transistor" "wood" "zipper")
+# ALL_MVTEC_LOCO_AD_CLASSES=("breakfast_box" "juice_bottle" "pushpins" "screw_bag" "splicing_connectors")
+CLASSES=("breakfast_box" "juice_bottle" "pushpins" "screw_bag" "splicing_connectors")
+EXP_ID="medium&autoencoder"
+MODEL_SIZE="medium"
+IMAGENET="none"
+TRAIN_STEPS=70000
+GPUS=(2 3 4 5 6)
 
 echo "📋 실험 구성:"
 echo "   - 데이터셋: $DATASET"
@@ -52,6 +55,8 @@ for i in "${!CLASSES[@]}"; do
         --cls $CLASS \
         --exp_id $EXP_ID \
         --model_size $MODEL_SIZE \
+        --imagenet_train_path $IMAGENET \
+        --train_steps $TRAIN_STEPS \
         --gpu $GPU \
         > "$LOG_FILE" 2>&1 &
     
