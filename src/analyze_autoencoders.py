@@ -13,7 +13,7 @@ from core.autoencoder import (
 import time
 import psutil
 import os
-from constants import OUT_CHANNELS
+from src.constants import OUT_CHANNELS
 
 
 def count_parameters(model):

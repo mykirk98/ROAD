@@ -18,7 +18,7 @@ from tools.dataset_utils import (ImageFolderWithPath,
                                 set_penalty_loader)
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from core.model_utils import set_model_modes
-from constants import *
+from src.constants import *
 
 
 def myArgParser():

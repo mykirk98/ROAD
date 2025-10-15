@@ -6,10 +6,13 @@
 echo "🔍 EfficientAD 실행 전 시스템 검사를 시작합니다..."
 echo
 
+# 작업 디렉토리 확인
+cd /home/gpuadmin/changseong/myEfficientAD
+
 # 1. GPU 상태 확인
 echo "📊 GPU 상태 확인:"
 if command -v nvidia-smi &> /dev/null; then
-    python efficientad.py --show_gpu_status
+    python src/efficientad.py --show_gpu_status
 else
     echo "   ❌ nvidia-smi를 찾을 수 없습니다. CUDA가 설치되어 있는지 확인하세요."
 fi
@@ -18,7 +21,7 @@ echo
 # 2. 데이터셋 확인
 echo "📁 데이터셋 확인:"
 DATASET_PATH="/home/gpuadmin/changseong/dataset/MVTEC_AD"
-CLASSES=("zipper" "wood" "tile" "leather" "grid" "carpet")
+CLASSES=("bottle" "cable" "capsule" "carpet" "grid" "hazelnut" "leather" "metal_nut" "pill" "screw" "tile" "toothbrush" "transistor" "wood" "zipper")
 
 if [ -d "$DATASET_PATH" ]; then
     echo "   ✅ MVTEC_AD 데이터셋 디렉토리 존재"

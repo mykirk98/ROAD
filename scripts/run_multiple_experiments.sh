@@ -11,7 +11,7 @@ echo
 cd /home/gpuadmin/changseong/myEfficientAD
 
 # Python 환경 활성화 (필요한 경우 주석 해제)
-source activate efficientad
+# conda activate efficientad
 
 # 로그 디렉토리 생성
 LOG_DIR="./logs"
@@ -50,7 +50,7 @@ for i in "${!CLASSES[@]}"; do
     echo "🔧 GPU $GPU에서 $CLASS 훈련 시작... (로그: $LOG_FILE)"
     
     # 백그라운드에서 실행하고 PID 저장
-    python efficientad.py \
+    python src/efficientad.py \
         --dataset $DATASET \
         --cls $CLASS \
         --exp_id $EXP_ID \

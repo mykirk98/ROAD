@@ -3,7 +3,7 @@ import itertools
 import torch
 from torchvision.datasets import ImageFolder
 from torchvision import transforms
-from constants import *
+from src.constants import *
 from core.image_transforms import create_train_transform_function, get_penalty_transform
 from torch.utils.data import DataLoader
 
