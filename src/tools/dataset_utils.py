@@ -3,7 +3,7 @@ import itertools
 import torch
 from torchvision.datasets import ImageFolder
 from torchvision import transforms
-from src.constants import *
+from constants import *
 from core.image_transforms import create_train_transform_function, get_penalty_transform
 from torch.utils.data import DataLoader
 
@@ -176,7 +176,7 @@ def create_train_val_loaders(config) -> tuple:
     
     # 실제 훈련용 데이터로더 생성
     train_loader = DataLoader(dataset=train_set,
-                              batch_size=1,
+                              batch_size=BATCH_SIZE,
                               shuffle=True,
                               num_workers=4,
                               pin_memory=True)
@@ -184,8 +184,8 @@ def create_train_val_loaders(config) -> tuple:
     train_loader_inf = InfiniteDataloader(train_loader)
     
     val_loader = DataLoader(dataset=val_set,
-                            batch_size=1)
-    
+                            batch_size=BATCH_SIZE)
+
     return train_loader_inf, val_loader
 
 
@@ -209,7 +209,7 @@ def set_penalty_loader(imagenet_train_path: str):
         penalty_set = ImageFolderWithoutTarget(root=imagenet_train_path,
                                                transform=penalty_transform)
         penalty_loader = DataLoader(dataset=penalty_set,
-                                    batch_size=1,
+                                    batch_size=BATCH_SIZE,
                                     shuffle=True,
                                     num_workers=4,
                                     pin_memory=True)

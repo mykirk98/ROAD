@@ -18,18 +18,18 @@ from tools.dataset_utils import (ImageFolderWithPath,
                                 set_penalty_loader)
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
 from core.model_utils import set_model_modes
-from src.constants import *
+from constants import *
 
 
 def myArgParser():
     parser = argparse.ArgumentParser()
-    parser.add_argument('-d', '--dataset', default='MVTEC_AD', choices=['MVTEC_AD', 'MVTEC_LOCO_AD'])
-    parser.add_argument('-c', '--cls', default='bottle', help='One of 15 sub-datasets of Mvtec AD or 5 sub-datasets of Mvtec LOCO')
+    parser.add_argument('-d', '--dataset', help='f')
+    parser.add_argument('-c', '--cls', default='bottle', help='One of 15 Mvtec AD or 5 Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
-    parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID (e.g., 0, 1, 2). If not specified or busy, auto-select best available GPU.')
+    parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
     parser.add_argument('--gpu_memory_threshold', type=float, default=80.0, help='GPU memory usage threshold (%) for auto-selection (default: 80.0)')
     parser.add_argument('--show_gpu_status', action='store_true', help='Show all GPU status and exit')
     return parser.parse_args()
@@ -54,14 +54,6 @@ def main():
                                 preferred_gpu=config.gpu,
                                 memory_threshold=config.gpu_memory_threshold,
                                 verbose=True)
-
-    print(f"-훈련 설정:")
-    print(f"    - 데이터셋: {config.dataset}/{config.cls}")
-    print(f"    - 모델 크기: {config.model_size}")
-    print(f"    - 디바이스: {device}")
-    print(f"    - 훈련 스텝: {config.train_steps:,}")
-    print(f"    - ImageNet 패널티: {'활성화' if config.imagenet_train_path != 'none' else '비활성화'}")
-    print()
 
     # 데이터셋 경로 검증
     dataset_path = get_dataset_path(config.dataset, config.cls)
@@ -177,20 +169,6 @@ def main():
 
         if iteration % 10 == 0:
             tqdm_obj.set_description("Current loss: {:.4f}  ".format(loss_total.item()))
-
-        # if iteration % 10000 == 0 and iteration > 0:
-        #     set_model_modes(teacher, student, autoencoder, mode='eval')
-        #
-        #     q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
-        #         validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
-        #         desc='Intermediate map normalization', device=device)
-        #
-        #     auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
-        #                     q_st_start, q_st_end, q_ae_start, q_ae_end, output_dir=None,
-        #                     desc='Intermediate inference', device=device, transform=default_transform)
-        #     print('Intermediate image auc: {:.4f}'.format(auc))
-        #
-        #     set_model_modes(teacher, student, autoencoder, mode='train')
 
     set_model_modes(teacher, student, autoencoder, mode='eval')
 
