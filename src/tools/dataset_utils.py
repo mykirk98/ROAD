@@ -83,6 +83,13 @@ def get_dataset_path(dataset: str, cls: str) -> str:
     Raises:
         Exception: 경로가 존재하지 않을 때
     """
+    if dataset == "MVTEC_AD":
+        dataset = MVTEC_AD_DIR
+    elif dataset == "MVTEC_LOCO_AD":
+        dataset = MVTEC_LOCO_AD_DIR
+    else:
+        raise Exception(f"지원하지 않는 데이터셋: {dataset}")
+    
     if os.path.exists(os.path.join(dataset, cls)):
         return os.path.join(dataset, cls)
     else:

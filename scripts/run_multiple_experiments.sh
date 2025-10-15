@@ -18,8 +18,8 @@ LOG_DIR="./logs"
 mkdir -p $LOG_DIR
 
 # 실험 설정
-# DATASET="/home/gpuadmin/changseong/dataset/MVTEC_AD"
-DATASET="/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD"
+DATASET="MVTEC_AD"
+# DATASET="MVTEC_LOCO_AD"
 # 각 객체 클래스와 할당된 GPU 목록
 # ALL_MVTEC_AD_CLASSES=("bottle" "cable" "capsule" "carpet" "grid" "hazelnut" "leather" "metal_nut" "pill" "screw" "tile" "toothbrush" "transistor" "wood" "zipper")
 # ALL_MVTEC_LOCO_AD_CLASSES=("breakfast_box" "juice_bottle" "pushpins" "screw_bag" "splicing_connectors")
@@ -34,6 +34,7 @@ echo "📋 실험 구성:"
 echo "   - 데이터셋: $DATASET"
 echo "   - 실험 ID: $EXP_ID"
 echo "   - 모델 크기: $MODEL_SIZE"
+echo "   - 훈련 스텝: $TRAIN_STEPS"
 echo "   - 총 클래스 수: ${#CLASSES[@]}"
 echo
 
