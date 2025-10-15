@@ -1,5 +1,125 @@
 from torch import nn
+# import torch
 
+
+class ResidualBlock(nn.Module):
+    """ResNet 스타일 잔차 블록"""
+    def __init__(self, channels):
+        super(ResidualBlock, self).__init__()
+        self.conv1 = nn.Conv2d(channels, channels, 3, padding=1)
+        self.bn1 = nn.BatchNorm2d(channels)
+        self.conv2 = nn.Conv2d(channels, channels, 3, padding=1)
+        self.bn2 = nn.BatchNorm2d(channels)
+        self.relu = nn.ReLU(inplace=True)
+        
+    def forward(self, x):
+        residual = x
+        out = self.relu(self.bn1(self.conv1(x)))
+        out = self.bn2(self.conv2(out))
+        out += residual
+        return self.relu(out)
+
+
+class ChannelAttention(nn.Module):
+    """채널 어텐션 메커니즘"""
+    def __init__(self, channels, reduction=16):
+        super(ChannelAttention, self).__init__()
+        self.avg_pool = nn.AdaptiveAvgPool2d(1)
+        self.max_pool = nn.AdaptiveMaxPool2d(1)
+        self.fc = nn.Sequential(
+            nn.Conv2d(channels, channels // reduction, 1, bias=False),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(channels // reduction, channels, 1, bias=False)
+        )
+        self.sigmoid = nn.Sigmoid()
+        
+    def forward(self, x):
+        avg_out = self.fc(self.avg_pool(x))
+        max_out = self.fc(self.max_pool(x))
+        out = avg_out + max_out
+        return x * self.sigmoid(out)
+
+
+class OptimizedAutoencoder(nn.Module):
+    """
+    최적화된 오토인코더 - ResNet 스타일 skip connection과 attention 메커니즘 적용
+    """
+    def __init__(self, out_channels, output_size):
+        super(OptimizedAutoencoder, self).__init__()
+        
+        # Encoder
+        self.enc1 = nn.Sequential(
+            nn.Conv2d(3, 64, 4, stride=2, padding=1),  # 256->128
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True)
+        )
+        self.enc2 = nn.Sequential(
+            nn.Conv2d(64, 128, 4, stride=2, padding=1),  # 128->64
+            nn.BatchNorm2d(128),
+            nn.ReLU(inplace=True)
+        )
+        self.enc3 = nn.Sequential(
+            nn.Conv2d(128, 256, 4, stride=2, padding=1),  # 64->32
+            nn.BatchNorm2d(256),
+            nn.ReLU(inplace=True)
+        )
+        self.enc4 = nn.Sequential(
+            nn.Conv2d(256, 512, 4, stride=2, padding=1),  # 32->16
+            nn.BatchNorm2d(512),
+            nn.ReLU(inplace=True)
+        )
+        
+        # Residual blocks in bottleneck
+        self.res_blocks = nn.Sequential(
+            ResidualBlock(512),
+            ResidualBlock(512)
+        )
+        
+        # Channel attention
+        self.attention = ChannelAttention(512)
+        
+        # Decoder
+        self.dec1 = nn.Sequential(
+            nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
+            nn.Conv2d(512, 256, 3, padding=1),
+            nn.BatchNorm2d(256),
+            nn.ReLU(inplace=True)
+        )
+        self.dec2 = nn.Sequential(
+            nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
+            nn.Conv2d(256, 128, 3, padding=1),
+            nn.BatchNorm2d(128),
+            nn.ReLU(inplace=True)
+        )
+        self.dec3 = nn.Sequential(
+            nn.Upsample(size=output_size, mode='bilinear', align_corners=False),
+            nn.Conv2d(128, 64, 3, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True)
+        )
+        
+        # Final output layer
+        self.final = nn.Conv2d(64, out_channels, 3, padding=1)
+        
+    def forward(self, x):
+        # Encoder
+        e1 = self.enc1(x)
+        e2 = self.enc2(e1)
+        e3 = self.enc3(e2)
+        e4 = self.enc4(e3)
+        
+        # Bottleneck with residual and attention
+        bottleneck = self.res_blocks(e4)
+        bottleneck = self.attention(bottleneck)
+        
+        # Decoder
+        d1 = self.dec1(bottleneck)
+        d2 = self.dec2(d1)
+        d3 = self.dec3(d2)
+        
+        # Final output
+        output = self.final(d3)
+        return output
 
 
 def get_autoencoder(out_channels=384):
@@ -81,6 +201,75 @@ def get_autoencoder(out_channels=384):
         nn.ReLU(inplace=True),
         # DecConv-8
         nn.Conv2d(in_channels=64, out_channels=out_channels, kernel_size=3, stride=1, padding=1)
+    )
+
+    return model
+
+
+def get_optimized_autoencoder(out_channels=384, output_size=56):
+    """
+    최적화된 오토인코더를 생성하여 반환합니다.
+    
+    Args:
+        out_channels: 출력 채널 수 (기본값: 384)
+        output_size: 최종 출력 크기 (기본값: 56)
+    
+    특징:
+    - ResNet 스타일의 잔차 연결(residual connection)
+    - 채널 어텐션 메커니즘으로 중요한 특징 강조
+    - 배치 정규화로 안정적인 훈련
+    - Teacher 출력과 크기 매칭
+    """
+    return OptimizedAutoencoder(out_channels, output_size)
+
+
+def get_lightweight_autoencoder(out_channels=384, latent_dim=64, output_size=56):
+    """
+    경량화된 오토인코더 모델을 생성하여 반환합니다.
+    Teacher 출력과 크기를 맞추기 위해 최종 출력 크기를 조정합니다.
+
+    Args:
+        out_channels: 출력 채널 수 (기본값: 384)
+        latent_dim: 잠재 공간 차원 (기본값: 64)
+        output_size: 최종 출력 크기 (기본값: 56, teacher 출력과 맞춤)
+
+    특징:
+    - 얕은 구조로 계산량 감소
+    - 채널 수 축소로 파라미터 수 줄임
+    - 최종 출력을 teacher 크기(56x56)에 맞춤
+    - 입력: (B, 3, 256, 256)
+    - 출력: (B, out_channels, 56, 56)
+    """
+
+    model = nn.Sequential(
+        # -------------------- ENCODER --------------------
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 256 -> 128
+        nn.ReLU(inplace=True),
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),  # 128 -> 64
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 64 -> 32
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, latent_dim, kernel_size=4, stride=2, padding=1),  # 32 -> 16
+        nn.ReLU(inplace=True),
+
+        # -------------------- DECODER --------------------
+        # 16 -> 32
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
+        nn.Conv2d(latent_dim, 128, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # 32 -> 64  
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
+        nn.Conv2d(128, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # 64 -> 56 (teacher 출력과 맞춤)
+        nn.Upsample(size=output_size, mode='bilinear', align_corners=False),
+        nn.Conv2d(64, 32, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        
+        # 최종 출력 레이어
+        nn.Conv2d(32, out_channels, kernel_size=3, padding=1)
     )
 
     return model

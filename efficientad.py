@@ -9,7 +9,7 @@ from sklearn.metrics import roc_auc_score
 import tifffile # tiff 이미지 저장용
 from core.teacher import get_pdn_small, get_pdn_medium
 from core.normalization import teacher_normalization
-from core.autoencoder import get_autoencoder
+from core.autoencoder import get_autoencoder, get_lightweight_autoencoder, get_optimized_autoencoder
 from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
 from core.image_transforms import get_default_transform
 from tools.dataset_utils import (ImageFolderWithPath, 
@@ -89,7 +89,10 @@ def main():
         weights_path = 'models/teacher_medium.pth'
     else:
         raise Exception(f"Unsupported model_size: {config.model_size}")
-    autoencoder = get_autoencoder(OUT_CHANNELS)
+    # 다양한 오토인코더 모델 선택
+    autoencoder = get_autoencoder(OUT_CHANNELS)  # 원본
+    # autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)  # 경량화 버전
+    # autoencoder = get_optimized_autoencoder(OUT_CHANNELS)  # 최적화 버전 (ResNet + Attention)
     
     # teacher 사전 훈련된 가중치 로드
     state_dict = torch.load(f=weights_path, map_location='cpu')
