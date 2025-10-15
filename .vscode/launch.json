@@ -12,23 +12,7 @@
             "console": "integratedTerminal"
         },
         {
-            "name": "EfficientAD - Train & Inference (Optimized AutoEncoder)",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/efficientad.py",
-            "args": [
-                "--dataset", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
-                "--cls", "cable", 
-                "--exp_id", "optimized_ae",
-                "--model_size", "medium", 
-                // "--train_steps", "1000",    // 최적화된 모델 테스트용
-                "--gpu", "6"
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "name": "EfficientAD - Train & Inference (Original)",
+            "name": "Train & Inference",
             "type": "debugpy", 
             "request": "launch",
             "program": "${workspaceFolder}/efficientad.py",
@@ -44,21 +28,21 @@
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "MVTec-AD : Single Experiment Evaluation",
+            "name": "MVTec-AD: single exp evaluation",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
             "args": [
                 "--anomaly_maps_dir", "${workspaceFolder}/experiments/medium&autoencoder/MVTEC_AD",
                 "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
-                "--output_dir", "${workspaceFolder}/evaluation",
-                "--evaluated_object", "cable"
+                "--output_dir", "${workspaceFolder}/results",
+                // "--evaluated_object", "cable"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "MVTec-AD: Multiple Experiments Evaluation",
+            "name": "MVTec-AD: multiple exp evaluation",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_multiple_experiments.py",
@@ -71,7 +55,7 @@
             "cwd": "${workspaceFolder}"
         },
         {
-            "name": "EfficientAD - data tabulation",
+            "name": "data tabulation",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/print_metrics.py",
