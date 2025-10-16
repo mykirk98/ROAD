@@ -1,7 +1,7 @@
 import torch
 import subprocess
 from typing import Optional, Tuple
-
+from tools.constants import GPU_MEMORY_THRESHOLD
 
 
 
@@ -84,13 +84,12 @@ def get_gpu_memory_usage() -> dict:
         return gpu_info
 
 
-def select_best_gpu(preferred_gpu: Optional[int] = None, memory_threshold: float = 80.0) -> Tuple[int, str]:
+def select_best_gpu(preferred_gpu: Optional[int] = None) -> Tuple[int, str]:
     """
     사용 가능한 최적의 GPU를 선택
     
     Args:
         preferred_gpu (int, optional): 우선적으로 사용하고 싶은 GPU ID
-        memory_threshold (float): GPU 메모리 사용률 임계값 (%) 
         
     Returns:
         Tuple[int, str]: (선택된 GPU ID, 선택 이유)
@@ -115,7 +114,7 @@ def select_best_gpu(preferred_gpu: Optional[int] = None, memory_threshold: float
             if preferred_gpu in gpu_info:
                 usage = gpu_info[preferred_gpu]['usage_percent']
                 # 임계값 이하이면 사용
-                if usage < memory_threshold:
+                if usage < GPU_MEMORY_THRESHOLD:
                     return preferred_gpu, f"선호 GPU {preferred_gpu} 사용 (메모리 사용률: {usage:.1f}%)"
                 # 임계값 초과 시 경고
                 else:
@@ -139,7 +138,7 @@ def select_best_gpu(preferred_gpu: Optional[int] = None, memory_threshold: float
     for gpu_id in search_order:
         if gpu_id in gpu_info:
             usage = gpu_info[gpu_id]['usage_percent']
-            if usage < memory_threshold:
+            if usage < GPU_MEMORY_THRESHOLD:
                 return gpu_id, f"GPU {gpu_id} 자동 선택 (메모리 사용률: {usage:.1f}%)"
             elif usage < best_usage:
                 best_gpu = gpu_id
@@ -153,20 +152,19 @@ def select_best_gpu(preferred_gpu: Optional[int] = None, memory_threshold: float
     return 0, "GPU 0 기본 선택 (정보 수집 실패)"
 
 
-def setup_gpu_device(preferred_gpu: Optional[int] = None, memory_threshold: float = 80.0, verbose: bool = True) -> Tuple[torch.device, int]:
+def setup_gpu_device(preferred_gpu: Optional[int] = None, verbose: bool = True) -> Tuple[torch.device, int]:
     """
     GPU 디바이스 설정 및 초기화
     
     Args:
         preferred_gpu (int, optional): 우선 사용할 GPU ID
-        memory_threshold (float): 메모리 사용률 임계값 (%)
         verbose (bool): 상세 정보 출력 여부
         
     Returns:
         Tuple[torch.device, int]: (torch 디바이스, 선택된 GPU ID)
     """
     try:
-        selected_gpu, reason = select_best_gpu(preferred_gpu, memory_threshold)
+        selected_gpu, reason = select_best_gpu(preferred_gpu)
         
         # GPU 디바이스 설정
         device = torch.device(f'cuda:{selected_gpu}')
@@ -186,7 +184,7 @@ def setup_gpu_device(preferred_gpu: Optional[int] = None, memory_threshold: floa
             print(f"\n전체 GPU 상태:")
             for gpu_id in sorted(gpu_info.keys()):
                 info = gpu_info[gpu_id]
-                status = "🟢" if info['usage_percent'] < memory_threshold else "🔴"
+                status = "🟢" if info['usage_percent'] < GPU_MEMORY_THRESHOLD else "🔴"
                 print(f"   {status} GPU {gpu_id}: {info['usage_percent']:.1f}% ({info['used']}/{info['total']} MB)")
         
         return device, selected_gpu

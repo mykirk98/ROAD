@@ -16,9 +16,9 @@ from tools.dataset_utils import (ImageFolderWithPath,
                                 get_dataset_path, make_output_dir, 
                                 create_teacher_norm_loader, create_train_val_loaders,
                                 set_penalty_loader)
-from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device 
+from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device
 from core.model_utils import set_model_modes
-from constants import *
+from tools.constants import *
 
 
 def myArgParser():
@@ -30,7 +30,6 @@ def myArgParser():
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
-    parser.add_argument('--gpu_memory_threshold', type=float, default=80.0, help='GPU memory usage threshold (%) for auto-selection (default: 80.0)')
     parser.add_argument('--show_gpu_status', action='store_true', help='Show all GPU status and exit')
     return parser.parse_args()
 
@@ -50,10 +49,7 @@ def main():
     default_transform = get_default_transform(IMG_SIZE)
 
     # GPU 디바이스 설정
-    device, selected_gpu = setup_gpu_device(
-                                preferred_gpu=config.gpu,
-                                memory_threshold=config.gpu_memory_threshold,
-                                verbose=True)
+    device, selected_gpu = setup_gpu_device(preferred_gpu=config.gpu, verbose=True)
 
     # 데이터셋 경로 검증
     dataset_path = get_dataset_path(config.dataset, config.cls)

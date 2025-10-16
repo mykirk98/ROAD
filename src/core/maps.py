@@ -1,7 +1,7 @@
 import torch
 from tqdm import tqdm
 from tools.gpu_utils import is_cuda_device
-from constants import OUT_CHANNELS
+from tools.constants import OUT_CHANNELS
 
 
 
