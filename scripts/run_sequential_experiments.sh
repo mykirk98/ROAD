@@ -3,9 +3,12 @@ set -euo pipefail
 
 # Run MVTEC_AD (15 classes) then MVTEC_LOCO_AD (5 classes) sequentially
 # across a fixed set of GPUs. Each batch uses N gpus in parallel and waits
-# for all to finish before starting the next batch.
+# for all to finish before starting the next batch. #FIXME: 한 배치 내에서 병목 프로세스가 있으면 전체가 기다려서 느려짐. -> 빨리 끝난 프로세스가 다음 배치로 넘어가게 개선 필요
 
 cd /home/gpuadmin/changseong/myEfficientAD
+
+echo "🚀 EfficientAD Sequential Run — 시작: $(date)"
+echo
 
 # Safe conda initialization (non-fatal)
 if [ -f "$HOME/anaconda3/etc/profile.d/conda.sh" ]; then
@@ -18,9 +21,10 @@ fi
 conda activate efficientad || true
 
 # User-configurable variables
-GPUS=(4 5 6)                # default GPU list; change as needed or pass via env
-MODEL_SIZE="medium"
-EXP_ID="medium"
+GPUS=(2 3 4 5 6)               # default GPU list; change as needed or pass via env
+MODEL_SIZE="small"
+EXP_ID="small&ae_v1"
+IMAGENET="none"
 TRAIN_STEPS=70000
 DRY_RUN="False"            # set to True to only print commands
 
@@ -28,11 +32,7 @@ LOG_DIR="./logs"
 mkdir -p "$LOG_DIR"
 
 # MVTEC_AD 15 classes (order matters for your scheduling)
-MVTEC_AD_CLASSES=(
-  bottle cable capsule carpet grid
-  hazelnut leather metal_nut pill screw
-  tile toothbrush transistor wood zipper
-)
+MVTEC_AD_CLASSES=(bottle cable capsule carpet grid hazelnut leather metal_nut pill screw tile toothbrush transistor wood zipper)
 
 # MVTEC_LOCO_AD 5 classes
 MVTEC_LOCO_AD_CLASSES=(breakfast_box juice_bottle pushpins screw_bag splicing_connectors)
@@ -43,7 +43,10 @@ run_dataset_classes() {
   local -n classes_ref=$1
 
   local ngpus=${#GPUS[@]}
-  echo "Running dataset: $dataset with ${ngpus} GPU(s): ${GPUS[*]}"
+  echo "📋 실행 데이터셋: $dataset"
+  echo "   - GPU 수: ${ngpus} (목록: ${GPUS[*]})"
+  echo "   - 총 클래스 수: ${#classes_ref[@]}"
+  echo
 
   # iterate classes in chunks of ngpus
   local total=${#classes_ref[@]}
@@ -60,9 +63,9 @@ run_dataset_classes() {
       gpu=${GPUS[$j]}
       logfile="$LOG_DIR/efficientad_${dataset}_${cls}_gpu${gpu}_$(date +%Y%m%d_%H%M%S).log"
 
-      cmd=(python src/efficientad.py --dataset "$dataset" --cls "$cls" --exp_id "$EXP_ID" --model_size "$MODEL_SIZE" --train_steps "$TRAIN_STEPS" --gpu "$gpu")
+      cmd=(python src/efficientad.py --dataset "$dataset" --cls "$cls" --exp_id "$EXP_ID" --model_size "$MODEL_SIZE" --imagenet_train_path "$IMAGENET" --train_steps "$TRAIN_STEPS" --gpu "$gpu")
 
-      echo "Starting: ${cmd[*]}  > $logfile"
+      echo "🔧 시작: ${cmd[*]}  > $logfile"
       if [ "$DRY_RUN" = "True" ]; then
         echo "DRY_RUN: ${cmd[*]} > $logfile"
       else
@@ -74,10 +77,10 @@ run_dataset_classes() {
 
     # If we started jobs, wait for them
     if [ ${#PIDS[@]} -gt 0 ]; then
-      echo "Launched ${#PIDS[@]} job(s):"
+      echo "🎯 시작된 작업 수: ${#PIDS[@]}"
       for info in "${JOB_INFO[@]}"; do
         IFS=':' read -r jc jg jlog <<< "$info"
-        echo "  - class=$jc gpu=$jg log=$jlog"
+        echo "  - 클래스: $jc | GPU: $jg | 로그: $jlog"
       done
 
       # wait for all
@@ -85,16 +88,24 @@ run_dataset_classes() {
         if kill -0 "$pid" 2>/dev/null; then
           wait "$pid"
           rc=$?
-          echo "Process $pid exited with $rc"
+          if [ $rc -eq 0 ]; then
+            echo "   ✅ PID $pid 종료 성공 (코드: $rc)"
+          else
+            echo "   ❌ PID $pid 비정상 종료 (코드: $rc)"
+            echo "      # 로그 확인:"
+            # find matching job_info for this pid
+            # (best effort: print last job log)
+            echo "      tail -n 20 \"${jlog:-$LOG_DIR/UNKNOWN}\""
+          fi
         else
-          echo "Process $pid not found (may have exited quickly)"
+          echo "   ⚠️ PID $pid를 찾을 수 없음 (이미 종료됐을 수 있음)"
         fi
       done
     fi
 
     # advance to next chunk
     i=$((i + ngpus))
-    echo "Batch completed. Moving to next batch (if any)."
+    echo "✅ 배치 완료. 다음 배치로 이동합니다 (있으면)."
     sleep 2
   done
 }
@@ -102,7 +113,7 @@ run_dataset_classes() {
 echo "=== START: Sequential experiments $(date) ==="
 
 # 1) run MVTEC_AD (use dataset identifier exactly as efficientad expects)
-run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
+# run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
 
 # 2) run MVTEC_LOCO_AD
 run_dataset_classes "MVTEC_LOCO_AD" MVTEC_LOCO_AD_CLASSES
