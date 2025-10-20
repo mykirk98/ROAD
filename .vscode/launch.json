@@ -11,36 +11,44 @@
             "program": "${file}",
             "console": "integratedTerminal"
         },
+
+
+
         {
             "name": "Train & Inference",
             "type": "debugpy", 
             "request": "launch",
-            "program": "${workspaceFolder}/efficientad.py",
+            "program": "${workspaceFolder}/src/efficientad.py",
             "args": [
                 "--dataset", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
                 "--cls", "cable",
-                "--exp_id", "original",
+                "--exp_id", "tmp",
                 "--model_size", "medium",
                 "--train_steps", "1000", 
                 "--gpu", "6"
             ],
             "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
+            "cwd": "${workspaceFolder}/"
         },
+
+
+
         {
             "name": "MVTec-AD: single exp evaluation",
             "type": "debugpy",
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
             "args": [
-                "--anomaly_maps_dir", "${workspaceFolder}/experiments/medium&autoencoder/MVTEC_AD",
+                "--anomaly_maps_dir", "${workspaceFolder}/experiments/small/MVTEC_AD",
                 "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
                 "--output_dir", "${workspaceFolder}/results",
-                // "--evaluated_object", "cable"
             ],
             "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
+            "cwd": "${workspaceFolder}/mvtec_ad_evaluation"
         },
+
+
+
         {
             "name": "MVTec-AD: multiple exp evaluation",
             "type": "debugpy",
@@ -49,10 +57,23 @@
             "args": [
                 "--experiment_configs", "${workspaceFolder}/mvtec_ad_evaluation/experiment_configs.json",
                 "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
-                "--output_dir", "${workspaceFolder}/evaluation"
+                "--output_dir", "${workspaceFolder}/results"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "MVTec-LOCO-AD: multiple exp evaluation",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/mvtec_loco_ad_evaluation/evaluate_multiple_experiments.py",
+            "args": [
+                "--experiment_configs", "${workspaceFolder}/mvtec_loco_ad_evaluation/experiment_configs.json",
+                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD",
+                "--output_dir", "${workspaceFolder}/results"
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/mvtec_loco_ad_evaluation"
         },
         {
             "name": "data tabulation",

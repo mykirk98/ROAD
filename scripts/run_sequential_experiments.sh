@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Run MVTEC_AD (15 classes) then MVTEC_LOCO_AD (5 classes) sequentially
 # across a fixed set of GPUs. Each batch uses N gpus in parallel and waits
-# for all to finish before starting the next batch. #FIXME: 한 배치 내에서 병목 프로세스가 있으면 전체가 기다려서 느려짐. -> 빨리 끝난 프로세스가 다음 배치로 넘어가게 개선 필요
+# for all to finish before starting the next batch.
 
 cd /home/gpuadmin/changseong/myEfficientAD
 
@@ -22,8 +22,8 @@ conda activate efficientad || true
 
 # User-configurable variables
 GPUS=(2 3 4 5 6)               # default GPU list; change as needed or pass via env
-MODEL_SIZE="small"
-EXP_ID="small&ae_v1"
+MODEL_SIZE="medium"
+EXP_ID="medium&ae_v1"
 IMAGENET="none"
 TRAIN_STEPS=70000
 DRY_RUN="False"            # set to True to only print commands
@@ -113,7 +113,7 @@ run_dataset_classes() {
 echo "=== START: Sequential experiments $(date) ==="
 
 # 1) run MVTEC_AD (use dataset identifier exactly as efficientad expects)
-# run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
+run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
 
 # 2) run MVTEC_LOCO_AD
 run_dataset_classes "MVTEC_LOCO_AD" MVTEC_LOCO_AD_CLASSES

@@ -78,9 +78,9 @@ def main():
     else:
         raise Exception(f"Unsupported model_size: {config.model_size}")
     # 다양한 오토인코더 모델 선택
-    autoencoder = get_autoencoder(OUT_CHANNELS)  # 원본
+    # autoencoder = get_autoencoder(OUT_CHANNELS)  # 원본
     # autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)  # 경량화 버전
-    # autoencoder = get_optimized_autoencoder(OUT_CHANNELS)  # 최적화 버전 (ResNet + Attention)
+    autoencoder = get_optimized_autoencoder(OUT_CHANNELS)  # 최적화 버전 (ResNet + Attention)
     
     # teacher 사전 훈련된 가중치 로드
     state_dict = torch.load(f=weights_path, map_location='cpu')

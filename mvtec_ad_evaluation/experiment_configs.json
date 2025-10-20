@@ -1,5 +1,5 @@
 {
-    "exp_base_dir": "/home/gpuadmin/changseong/myEfficientAD/experiments/medium&autoencoder",
+    "exp_base_dir": "../experiments/medium&ae_v1",
     "anomaly_maps_dirs": {
         "experiment_id_1": "MVTEC_AD"
     }
