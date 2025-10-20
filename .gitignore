@@ -1,6 +1,5 @@
 /LICENSE
 *__pycache__
-# /mvtec_loco_ad_evaluation
 /experiments
 /eval_results
 README.md
@@ -8,3 +7,4 @@ README.md
 logs*
 /ILSVRC2012
 results/
+metrics/
