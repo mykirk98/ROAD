@@ -81,7 +81,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/mvtec_ad_evaluation/print_metrics.py",
             "args": [
-                "--metrics_folder", "${workspaceFolder}/evaluation/experiment_id_1",
+                "--metrics_folder", "/home/gpuadmin/changseong/myEfficientAD/metrics/",
             ]
         }
     ]

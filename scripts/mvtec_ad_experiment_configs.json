@@ -1,0 +1,9 @@
+{
+    "exp_base_dir": "/home/gpuadmin/changseong/myEfficientAD/experiments",
+    "anomaly_maps_dirs": {
+        "small": "experiments/small/MVTEC_AD",
+        "medium": "experiments/medium/MVTEC_AD",
+        "small&ae_v1___MVTEC_AD": "small&ae_v1/MVTEC_AD",
+        "medium&ae_v1___MVTEC_AD": "medium&ae_v1/MVTEC_AD"
+    }
+}

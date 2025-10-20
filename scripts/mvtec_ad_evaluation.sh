@@ -17,7 +17,8 @@ conda activate efficientad || true
 
 # mvtec_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
 # 기본값
-CONFIG="/home/gpuadmin/changseong/myEfficientAD/mvtec_ad_evaluation/experiment_configs.json"
+# CONFIG="/home/gpuadmin/changseong/myEfficientAD/mvtec_ad_evaluation/experiment_configs.json"
+CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_ad_experiment_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics"
 DRY_RUN="False"
@@ -77,4 +78,18 @@ if [ "$DRY_RUN" = "True" ]; then
     "${CMD[@]}"
 else
     "${CMD[@]}"
+fi
+
+# After running evaluations, optionally print aggregated metrics using print_metrics.py
+# Use the metrics folder (OUTPUT_DIR). If OUTPUT_DIR contains multiple experiment subfolders,
+# print_metrics.py will summarize them. Honor DRY_RUN by printing the command instead of executing.
+PRINT_CMD=(python "${PWD}/print_metrics.py" --metrics_folder "$OUTPUT_DIR")
+
+echo
+echo "Print metrics command: ${PRINT_CMD[*]}"
+
+if [ "$DRY_RUN" = "True" ]; then
+    "${PRINT_CMD[@]}"
+else
+    "${PRINT_CMD[@]}"
 fi
