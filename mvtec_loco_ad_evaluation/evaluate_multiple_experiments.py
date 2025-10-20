@@ -55,6 +55,12 @@ def parse_user_arguments():
              ' results.')
 
     parser.add_argument(
+        '--num_parallel_workers',
+        default=None,
+        help='Number of parallel workers to use when computing per-threshold metrics. '
+             'If not set, the default of the evaluation script is used.')
+
+    parser.add_argument(
         '--dry_run',
         choices=['True', 'False'],
         default='False',
@@ -96,9 +102,12 @@ def main():
                     '--dataset_base_dir', args.dataset_base_dir,
                     '--anomaly_maps_dir', anomaly_maps_dir,
                     '--output_dir', output_dir,
-                    '--num_parallel_workers', str(4),
                     '--curve_max_distance', str(args.curve_max_distance),
                     '--niceness', str(19)]
+
+            # Forward optional num_parallel_workers if provided.
+            if args.num_parallel_workers is not None:
+                call.extend(['--num_parallel_workers', str(args.num_parallel_workers)])
 
             if args.dry_run == 'True':
                 print(f"Would call: {call}\n")
