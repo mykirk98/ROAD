@@ -23,7 +23,7 @@ PRINT_METRICS="True"
 # 기본값
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_ad_experiment_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
-OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics"
+OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metricsAD"
 DRY_RUN="False"
 PRO_LIMIT=0.3
 
