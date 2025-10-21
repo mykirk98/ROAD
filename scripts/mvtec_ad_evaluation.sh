@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-cd /home/gpuadmin/changseong/myEfficientAD/mvtec_ad_evaluation
+cd /home/gpuadmin/changseong/mvtec_ad_evaluation
 
 echo "🚀 EfficientAD MVTec AD Evaluation — 시작: $(date)"
 echo
@@ -15,9 +15,12 @@ elif [ -f "/home/gpuadmin/anaconda3/etc/profile.d/conda.sh" ]; then
 fi
 conda activate efficientad || true
 
+# 실험결과를 평가할지 여부와 메트릭 출력 여부 설정
+EVAL="False"
+PRINT_METRICS="True"
+
 # mvtec_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
 # 기본값
-# CONFIG="/home/gpuadmin/changseong/myEfficientAD/mvtec_ad_evaluation/experiment_configs.json"
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_ad_experiment_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics"
@@ -34,6 +37,8 @@ Options:
   --output PATH      Output dir for metrics (default: ${OUTPUT_DIR})
   --dry_run True|False  If True, only print calls (default: ${DRY_RUN})
   --pro_limit FLOAT  PRO integration limit (default: ${PRO_LIMIT})
+  --eval True|False   If True, run evaluate_multiple_experiments.py (default: ${EVAL})
+  --print_metrics True|False  If True, run print_metrics.py after evaluation (default: ${PRINT_METRICS})
   -h, --help         Show this help
 EOF
 }
@@ -48,6 +53,10 @@ while [ "$#" -gt 0 ]; do
             OUTPUT_DIR="$2"; shift 2;;
         --dry_run)
             DRY_RUN="$2"; shift 2;;
+        --eval)
+            EVAL="$2"; shift 2;;
+        --print_metrics)
+            PRINT_METRICS="$2"; shift 2;;
         --pro_limit)
             PRO_LIMIT="$2"; shift 2;;
         -h|--help)
@@ -74,10 +83,14 @@ CMD=(python "evaluate_multiple_experiments.py"
 echo
 echo "Command: ${CMD[*]}"
 
-if [ "$DRY_RUN" = "True" ]; then
-    "${CMD[@]}"
+if [ "$EVAL" = "True" ]; then
+    if [ "$DRY_RUN" = "True" ]; then
+        echo "DRY RUN - would execute: ${CMD[*]}"
+    else
+        "${CMD[@]}"
+    fi
 else
-    "${CMD[@]}"
+    echo "Skipping evaluation (EVAL=False)." 
 fi
 
 # After running evaluations, optionally print aggregated metrics using print_metrics.py
@@ -88,8 +101,12 @@ PRINT_CMD=(python "print_metrics.py" --metrics_folder "$OUTPUT_DIR")
 echo
 echo "Print metrics command: ${PRINT_CMD[*]}"
 
-if [ "$DRY_RUN" = "True" ]; then
-    "${PRINT_CMD[@]}"
+if [ "$PRINT_METRICS" = "True" ]; then
+    if [ "$DRY_RUN" = "True" ]; then
+        echo "DRY RUN - would execute: ${PRINT_CMD[*]}"
+    else
+        "${PRINT_CMD[@]}"
+    fi
 else
-    "${PRINT_CMD[@]}"
+    echo "Skipping print metrics (PRINT_METRICS=False)."
 fi
