@@ -64,7 +64,7 @@ echo "Dry run: $DRY_RUN"
 echo "PRO limit: $PRO_LIMIT"
 
 # Build python call
-CMD=(python "${PWD}/evaluate_multiple_experiments.py"
+CMD=(python "evaluate_multiple_experiments.py"
      --experiment_configs "$CONFIG"
      --dataset_base_dir "$DATASET_BASE_DIR"
      --output_dir "$OUTPUT_DIR"
@@ -83,7 +83,7 @@ fi
 # After running evaluations, optionally print aggregated metrics using print_metrics.py
 # Use the metrics folder (OUTPUT_DIR). If OUTPUT_DIR contains multiple experiment subfolders,
 # print_metrics.py will summarize them. Honor DRY_RUN by printing the command instead of executing.
-PRINT_CMD=(python "${PWD}/print_metrics.py" --metrics_folder "$OUTPUT_DIR")
+PRINT_CMD=(python "print_metrics.py" --metrics_folder "$OUTPUT_DIR")
 
 echo
 echo "Print metrics command: ${PRINT_CMD[*]}"
