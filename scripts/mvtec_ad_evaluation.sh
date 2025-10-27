@@ -21,7 +21,7 @@ PRINT_METRICS="True"
 
 # mvtec_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
 # 기본값
-CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_ad_experiment_configs.json"
+CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_ad_evaluation_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metricsAD"
 DRY_RUN="False"
