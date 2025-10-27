@@ -2,6 +2,9 @@
 모델 관련 유틸리티 함수들
 """
 import torch
+from core.teacher import *
+from core.autoencoder import *
+from tools.constants import OUT_CHANNELS
 
 
 def set_model_modes(teacher: torch.nn.Module, student: torch.nn.Module, autoencoder: torch.nn.Module, mode='train') -> None:
@@ -26,3 +29,29 @@ def set_model_modes(teacher: torch.nn.Module, student: torch.nn.Module, autoenco
         autoencoder.eval()
     else:
         raise ValueError(f"지원하지 않는 모드: {mode}. 'train' 또는 'eval'을 사용해주세요.")
+
+def set_PDN(model_size: str):
+    if model_size == 'small':
+        teacher = get_pdn_small(OUT_CHANNELS)
+        student = get_pdn_small(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_small.pth'
+    elif model_size == 'medium':
+        teacher = get_pdn_medium(OUT_CHANNELS)
+        student = get_pdn_medium(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_medium.pth'
+    else:
+        raise Exception(f"Unsupported model_size: {model_size}")
+    
+    return teacher, student, weights_path
+
+def set_AutoEncoder(ae_type: str):
+    if ae_type == 'original':
+        autoencoder = get_autoencoder(OUT_CHANNELS)
+    elif ae_type == 'lightweight':
+        autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)
+    elif ae_type == 'optimized':
+        autoencoder = get_optimized_autoencoder(OUT_CHANNELS)
+    else:
+        raise Exception(f"Unsupported ae_type: {ae_type}")
+
+    return autoencoder

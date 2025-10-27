@@ -8,6 +8,7 @@ from tqdm import tqdm
 from tools.gpu_utils import is_cuda_device
 
 
+
 @torch.no_grad()    # 단순 통계 계산 목적 - 그래디언트 계산 안함
 def teacher_normalization(teacher: torch.nn.Module, train_loader: DataLoader, device=None) -> tuple:
     """
@@ -71,26 +72,3 @@ def teacher_normalization(teacher: torch.nn.Module, train_loader: DataLoader, de
         channel_std = channel_std.to(device)
 
     return channel_mean, channel_std
-
-
-def map_normalization(validation_loader, teacher, student, autoencoder,
-                      teacher_mean, teacher_std, desc='Map normalization', device=None):
-    """
-    Anomaly map 정규화를 위한 quantile 계산
-    
-    Args:
-        validation_loader: 검증 데이터로더
-        teacher: Teacher 모델
-        student: Student 모델  
-        autoencoder: Autoencoder 모델
-        teacher_mean: Teacher 평균
-        teacher_std: Teacher 표준편차
-        desc: 진행률 표시 설명
-        device: 디바이스
-        
-    Returns:
-        tuple: (q_st_start, q_st_end, q_ae_start, q_ae_end) quantile 값들
-    """
-    # 이 함수는 efficientad.py에 현재 구현되어 있음
-    # 나중에 필요하면 여기로 이동 가능
-    pass

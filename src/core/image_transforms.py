@@ -2,8 +2,6 @@ from torchvision import transforms
 
 
 
-
-
 def get_default_transform(image_size=256) -> transforms.Compose:
     """
     기본 이미지 전처리 변환을 반환

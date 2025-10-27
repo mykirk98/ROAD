@@ -7,9 +7,7 @@ import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
 import tifffile # tiff 이미지 저장용
-from core.teacher import get_pdn_small, get_pdn_medium
 from core.normalization import teacher_normalization
-from core.autoencoder import get_autoencoder, get_lightweight_autoencoder, get_optimized_autoencoder
 from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
 from core.image_transforms import get_default_transform
 from tools.dataset_utils import (ImageFolderWithPath, 
@@ -17,7 +15,7 @@ from tools.dataset_utils import (ImageFolderWithPath,
                                 create_teacher_norm_loader, create_train_val_loaders,
                                 set_penalty_loader)
 from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device
-from core.model_utils import set_model_modes
+from core.model_utils import set_model_modes, set_PDN, set_AutoEncoder
 from tools.constants import *
 
 
@@ -27,6 +25,7 @@ def myArgParser():
     parser.add_argument('-c', '--cls', default='bottle', help='One of 15 Mvtec AD or 5 Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
+    parser.add_argument('-a', '--ae_type', default='original', choices=['original', 'lightweight', 'optimized'], help='Type of autoencoder architecture')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
@@ -67,20 +66,8 @@ def main():
     penalty_loader_infinite = set_penalty_loader(config.imagenet_train_path)
 
     # 모델 초기화
-    if config.model_size == 'small':
-        teacher = get_pdn_small(OUT_CHANNELS)
-        student = get_pdn_small(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_small.pth'
-    elif config.model_size == 'medium':
-        teacher = get_pdn_medium(OUT_CHANNELS)
-        student = get_pdn_medium(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_medium.pth'
-    else:
-        raise Exception(f"Unsupported model_size: {config.model_size}")
-    # 다양한 오토인코더 모델 선택
-    # autoencoder = get_autoencoder(OUT_CHANNELS)  # 원본
-    # autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)  # 경량화 버전
-    autoencoder = get_optimized_autoencoder(OUT_CHANNELS)  # 최적화 버전 (ResNet + Attention)
+    teacher, student, weights_path = set_PDN(config.model_size)
+    autoencoder = set_AutoEncoder(config.ae_type)
     
     # teacher 사전 훈련된 가중치 로드
     state_dict = torch.load(f=weights_path, map_location='cpu')
