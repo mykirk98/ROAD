@@ -511,17 +511,37 @@ class MetricsAggregator:
         min_threshold = min_score - epsilon
         max_threshold = max_score + epsilon
 
-        # Sort the sampled scores.
+        # Sort the sampled scores and get unique values. If there are not
+        # enough unique sampled scores to produce the desired number of
+        # thresholds (e.g. when anomaly maps contain many identical values),
+        # fall back to a uniform linspace between max and min to guarantee
+        # that the returned thresholds are unique (required by
+        # `binary_refinement`).
         sampled_scores = np.concatenate(sampled_scores).flatten()
         sampled_scores.sort()
 
-        # From the sampled scores, take values at equidistant indices.
-        equidistant_indices = np.linspace(0, len(sampled_scores) - 1,
+        unique_scores = np.unique(sampled_scores)
+
+        # We need (num_thresholds - 2) interior thresholds in addition to
+        # the explicit max and min thresholds. If there are not enough
+        # unique sampled values, fall back to a uniform linspace.
+        needed_interior = num_thresholds - 2
+        if len(unique_scores) < max(needed_interior, 1):
+            # Create strictly monotonic thresholds using linspace to avoid
+            # duplicates (descending order: start=max_threshold).
+            thresholds = np.linspace(max_threshold,
+                                     min_threshold,
+                                     num=num_thresholds,
+                                     endpoint=True).tolist()
+            return thresholds
+
+        # From the unique sampled scores, take values at equidistant indices.
+        equidistant_indices = np.linspace(0, len(unique_scores) - 1,
                                           num=num_thresholds,
                                           endpoint=True,
                                           dtype=int)
         equidistant_indices = equidistant_indices[1:-1]
-        equiheight_scores = sampled_scores[equidistant_indices]
+        equiheight_scores = unique_scores[equidistant_indices]
 
         # Combine the minimum, the maximum and the equidistant anomaly scores
         # to form the list of thresholds, sorted in descending order.
