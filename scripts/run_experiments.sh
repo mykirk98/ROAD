@@ -21,9 +21,9 @@ fi
 conda activate efficientad || true
 
 # User-configurable variables
-GPUS=(3)               # default GPU list; change as needed or pass via env
-MODEL_SIZE="small"  # 'small' or 'medium'
-EXP_ID="PDN-S/optimizedAE"
+GPUS=(2 3 4 5 6)               # default GPU list; change as needed or pass via env
+MODEL_SIZE="medium"  # 'small' or 'medium'
+EXP_ID="medium/AE-original/ImageNet-O"
 AUTOENCODER="original"  # 'original', 'lightweight', 'optimized'
 # IMAGENET="none"
 IMAGENET="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"   # path to ImageNet train images
@@ -115,7 +115,7 @@ run_dataset_classes() {
 echo "=== START: Sequential experiments $(date) ==="
 
 # 1) run MVTEC_AD (use dataset identifier exactly as efficientad expects)
-# run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
+run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
 
 # 2) run MVTEC_LOCO_AD
 run_dataset_classes "MVTEC_LOCO_AD" MVTEC_LOCO_AD_CLASSES

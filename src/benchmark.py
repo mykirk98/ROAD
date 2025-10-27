@@ -1,112 +1,16 @@
 from time import time
 import numpy as np
 import torch.cuda
-from torch import nn
+from core.model_utils import set_PDN, set_AutoEncoder
 
-def get_pdn(out=384):
-    """
-    벤치마크용 PDN-medium 모델
-    """
-    model = nn.Sequential(
-        # Conv-1
-        nn.Conv2d(in_channels=3, out_channels=256, kernel_size=4),
-        nn.ReLU(inplace=True),
-        # AvgPool-1
-        nn.AvgPool2d(kernel_size=2, stride=2),
-        # Conv-2
-        nn.Conv2d(in_channels=256, out_channels=512, kernel_size=4),
-        nn.ReLU(inplace=True),
-        # AvgPool-2
-        nn.AvgPool2d(kernel_size=2, stride=2),
-        # Conv-3
-        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=1),
-        nn.ReLU(inplace=True),
-        # Conv-4
-        nn.Conv2d(in_channels=512, out_channels=512, kernel_size=3),
-        nn.ReLU(inplace=True),
-        # Conv-5
-        nn.Conv2d(in_channels=512, out_channels=out, kernel_size=4),
-        nn.ReLU(inplace=True),
-        # Conv-6
-        nn.Conv2d(in_channels=out, out_channels=out, kernel_size=1)
-    )
-    
-    return model
 
-def get_ae():
-    """
-    벤치마크용 AutoEncoder 모델
-    """
-    # common.py에서와 다르게 Dropout이 없는 이유:
-            # 추론만 수행하기 때문에 Dropout이 필요 없음, Dropout은 훈련 시 과적합 방지용
-    model = nn.Sequential(
-        # ENCODER
-        # EncConv-1
-        nn.Conv2d(in_channels=3, out_channels=32, kernel_size=4, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        # EncConv-2
-        nn.Conv2d(in_channels=32, out_channels=32, kernel_size=4, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        # EncConv-3
-        nn.Conv2d(in_channels=32, out_channels=64, kernel_size=4, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        # EncConv-4
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        # EncConv-5
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        # EncConv-6
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=8),
-        # DECODER
-        # Bilinear-1
-        nn.Upsample(size=3, mode='bilinear'),
-        # DecConv-1
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-2
-        nn.Upsample(size=8, mode='bilinear'),
-        # DecConv-2
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-3
-        nn.Upsample(size=15, mode='bilinear'),
-        # DecConv-3
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-4
-        nn.Upsample(size=32, mode='bilinear'),
-        # DecConv-4
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-5
-        nn.Upsample(size=63, mode='bilinear'),
-        # DecConv-5
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-6
-        nn.Upsample(size=127, mode='bilinear'),
-        # DecConv-6
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=4, stride=1, padding=2),
-        nn.ReLU(inplace=True),
-        # Bilinear-7
-        nn.Upsample(size=56, mode='bilinear'),
-        # DecConv-7
-        nn.Conv2d(in_channels=64, out_channels=64, kernel_size=3, stride=1, padding=1),
-        nn.ReLU(inplace=True),
-        # DecConv-8
-        nn.Conv2d(in_channels=64, out_channels=384, kernel_size=3, stride=1, padding=1)
-    )
-    
-    return model
 
 # GPU 사용 가능 여부 확인
 gpu = torch.cuda.is_available()
 
 # 모델 초기화 (EfficientAD의 3가지 핵심 네트워크)
-autoencoder = get_ae()          # 오토인코더: 이미지 재구성용 (384 채널 출력)
-teacher = get_pdn(out=384)          # 교사 네트워크: 사전훈련된 기준 모델 (384 채널 출력)
-student = get_pdn(out=768)          # 학생 네트워크: 384(teacher용) + 384(autoencoder용) = 768 채널
+teacher, student, _ = set_PDN(model_size='medium')
+autoencoder = set_AutoEncoder(ae_type='original')
 
 # 추론 모드로 설정 (배치 정규화, 드롭아웃 비활성화)
 autoencoder = autoencoder.eval()  # 추론 모드: Dropout, BatchNorm 고정

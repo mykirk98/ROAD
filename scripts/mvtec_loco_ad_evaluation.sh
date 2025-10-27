@@ -23,7 +23,7 @@ PRINT_METRICS="True"
 # 기본값
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_loco_ad_evaluation_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD"
-OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metricsLOCO"
+OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD"
 METRIC_TYPE="classification"  # "localization" 또는 "classification"
 DRY_RUN="False"
 
