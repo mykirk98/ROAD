@@ -59,60 +59,72 @@ def feature_normalization(extractor, train_loader, device, steps=10000):
     모델의 안정적인 훈련을 위해 필요
     """
 
-    # 채널별 평균 계산
-    mean_outputs = []
-    normalization_count = 0
-    with tqdm(desc='Computing mean of features', total=steps) as pbar:
+    # 한 번의 반복으로 평균과 분산(표준편차)을 계산합니다.
+    # 아이디어: 채널별로 값의 합(sum)과 제곱합(sumsq)을 누적한 뒤
+    # 평균과 분산을 다음 식으로 구합니다.
+    #   mean = sum / N
+    #   var  = (sumsq / N) - mean^2
+    # 원래 구현과 동일하게 `steps` 인자는 처리할 이미지 수(샘플 수) 제한으로 사용합니다.
+
+    total_sum = None
+    total_sumsq = None
+    images_processed = 0
+    spatial_hw = None
+
+    with tqdm(desc='Computing mean and variance of features', total=steps) as pbar:
         for image_fe, _ in train_loader:
             if is_cuda_device(device):
-                image_fe = image_fe.cuda()
-            
-            # Wide ResNet101_2로부터 특징 추출
-            output = extractor.embed(image_fe)  # (B, C, H, W) -> (batch, 384, 64, 64)
-            # 채널별 평균 계산
-            mean_output = torch.mean(input=output, dim=[0, 2, 3])   # 배치, 높이, 너비 차원에 대해 평균 -> C 크기의 벡터 생성
-            mean_outputs.append(mean_output)
-            
-            normalization_count += len(image_fe)
-            if normalization_count >= steps:
+                image_fe = image_fe.to(device)
+
+            output = extractor.embed(image_fe)  # (B, C, H, W)
+
+            # 배치, 채널, H, W
+            B, C, H, W = output.shape
+            if total_sum is None:
+                # 누적값은 채널 차원만 유지
+                total_sum = torch.zeros(C, device=output.device, dtype=output.dtype)
+                total_sumsq = torch.zeros(C, device=output.device, dtype=output.dtype)
+                spatial_hw = (H, W)
+
+            # 배치와 공간 차원에 대해 채널별 합과 제곱합 누적
+            batch_sum = torch.sum(output, dim=[0, 2, 3])      # (C,)
+            batch_sumsq = torch.sum(output * output, dim=[0, 2, 3])  # (C,)
+
+            total_sum += batch_sum
+            total_sumsq += batch_sumsq
+
+            images_processed += B
+
+            # progress bar 업데이트 및 steps 초과 시 종료 (원래 동작과 동일하게 전체 배치 단위로 처리)
+            if images_processed >= steps:
                 pbar.update(steps - pbar.n)
                 break
             else:
-                pbar.update(len(image_fe))
-    
-    # 전체 데이터의 채널별 평균 계산
-    channel_mean = torch.mean(input=torch.stack(mean_outputs), dim=0)
+                pbar.update(B)
+
+    if total_sum is None:
+        raise ValueError('No images processed in feature_normalization')
+
+    H, W = spatial_hw
+    total_elements = images_processed * H * W
+
+    # 채널별 평균 및 분산 계산
+    channel_mean = total_sum / float(total_elements)  # (C,)
+    channel_var = (total_sumsq / float(total_elements)) - channel_mean * channel_mean
+    # 수치적 안정성: 음수가 되는 작은 음수값은 0으로 클램프
+    channel_var = torch.clamp(channel_var, min=0.0)
+    channel_std = torch.sqrt(channel_var)
+
+    # 반환 형상 맞추기
     channel_mean = channel_mean[None, :, None, None]
+    channel_std = channel_std[None, :, None, None]
 
-    # 평균을 이용해 분산 계산
-    mean_distances = []
-    normalization_count = 0
-    with tqdm(desc='Computing variance of features', total=steps) as pbar:
-        for image_fe, _ in train_loader:
-            if is_cuda_device(device):
-                image_fe = image_fe.cuda()
+    # 결과를 요청된 device로 이동(원래 코드와 동일 규칙 유지)
+    if is_cuda_device(device):
+        channel_mean = channel_mean.to(device)
+        channel_std = channel_std.to(device)
 
-            output = extractor.embed(image_fe)  # (B, 384, 64, 64)
-            
-            # 채널별 분산 계산
-            distance = (output - channel_mean) ** 2
-            mean_distance = torch.mean(input=distance, dim=[0, 2, 3])
-            mean_distances.append(mean_distance)
-            
-            normalization_count += len(image_fe)
-            
-            if normalization_count >= steps:
-                pbar.update(steps - pbar.n)
-                break
-            else:
-                pbar.update(len(image_fe))
-    
-    # 전체 데이터의 채널별 표준편차 계산
-    channel_var = torch.mean(input=torch.stack(mean_distances), dim=0)
-    channel_var = channel_var[None, :, None, None]
-    channel_std = torch.sqrt(input=channel_var)
-
-    return channel_mean, channel_std    # (1, 384, 1, 1), (1, 384, 1, 1)
+    return channel_mean, channel_std    # (1, C, 1, 1), (1, C, 1, 1)
 
 
 class FeatureExtractor(torch.nn.Module):
