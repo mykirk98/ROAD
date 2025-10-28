@@ -14,6 +14,7 @@ from core.teacher import get_pdn_small, get_pdn_medium
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
 from tools.constants import SEED, OUT_CHANNELS
+from core.normalization import feature_normalization
 
 
 def get_argparse():
@@ -52,79 +53,7 @@ def train_transform(image):
     
     return extractor_transform(image), pdn_transform(image)
 
-@torch.no_grad()    # 학습이 아닌 통계 추출 용도이므로 그래디언트 계산 비활성화
-def feature_normalization(extractor, train_loader, device, steps=10000):
-    """
-    WideResNet101의 feature를 정규화하기 위한 채널별 평균과 표준편차를 계산하는 함수
-    모델의 안정적인 훈련을 위해 필요
-    """
 
-    # 한 번의 반복으로 평균과 분산(표준편차)을 계산합니다.
-    # 아이디어: 채널별로 값의 합(sum)과 제곱합(sumsq)을 누적한 뒤
-    # 평균과 분산을 다음 식으로 구합니다.
-    #   mean = sum / N
-    #   var  = (sumsq / N) - mean^2
-    # 원래 구현과 동일하게 `steps` 인자는 처리할 이미지 수(샘플 수) 제한으로 사용합니다.
-
-    total_sum = None
-    total_sumsq = None
-    images_processed = 0
-    spatial_hw = None
-
-    with tqdm(desc='Computing mean and variance of features', total=steps) as pbar:
-        for image_fe, _ in train_loader:
-            if is_cuda_device(device):
-                image_fe = image_fe.to(device)
-
-            output = extractor.embed(image_fe)  # (B, C, H, W)
-
-            # 배치, 채널, H, W
-            B, C, H, W = output.shape
-            if total_sum is None:
-                # 누적값은 채널 차원만 유지
-                total_sum = torch.zeros(C, device=output.device, dtype=output.dtype)
-                total_sumsq = torch.zeros(C, device=output.device, dtype=output.dtype)
-                spatial_hw = (H, W)
-
-            # 배치와 공간 차원에 대해 채널별 합과 제곱합 누적
-            batch_sum = torch.sum(output, dim=[0, 2, 3])      # (C,)
-            batch_sumsq = torch.sum(output * output, dim=[0, 2, 3])  # (C,)
-
-            total_sum += batch_sum
-            total_sumsq += batch_sumsq
-
-            images_processed += B
-
-            # progress bar 업데이트 및 steps 초과 시 종료 (원래 동작과 동일하게 전체 배치 단위로 처리)
-            if images_processed >= steps:
-                pbar.update(steps - pbar.n)
-                break
-            else:
-                pbar.update(B)
-
-    if total_sum is None:
-        raise ValueError('No images processed in feature_normalization')
-
-    H, W = spatial_hw
-    total_elements = images_processed * H * W
-
-    # 채널별 평균 및 분산 계산
-    channel_mean = total_sum / float(total_elements)  # (C,)
-    channel_var = (total_sumsq / float(total_elements)) - channel_mean * channel_mean
-    # 수치적 안정성: 음수가 되는 작은 음수값은 0으로 클램프
-    channel_var = torch.clamp(channel_var, min=0.0)
-    channel_std = torch.sqrt(channel_var)
-
-    # 반환 형상 맞추기
-    channel_mean = channel_mean[None, :, None, None]
-    channel_std = channel_std[None, :, None, None]
-
-    # 결과를 요청된 device로 이동(원래 코드와 동일 규칙 유지)
-    if is_cuda_device(device):
-        channel_mean = channel_mean.to(device)
-        channel_std = channel_std.to(device)
-
-    return channel_mean, channel_std    # (1, C, 1, 1), (1, C, 1, 1)
 
 
 class FeatureExtractor(torch.nn.Module):

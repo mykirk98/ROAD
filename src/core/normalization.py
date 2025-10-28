@@ -72,3 +72,71 @@ def teacher_normalization(teacher: torch.nn.Module, train_loader: DataLoader, de
         channel_std = channel_std.to(device)
 
     return channel_mean, channel_std
+
+
+@torch.no_grad()
+def feature_normalization(extractor, train_loader: DataLoader, device=None, steps=10000):
+    """
+    WideResNet101의 feature를 정규화하기 위한 채널별 평균과 표준편차를 계산하는 함수.
+    pretraining.py의 원래 구현을 한 번의 반복으로 합친 버전입니다.
+
+    Args:
+        extractor: FeatureExtractor 형태의 객체. extractor.embed(images) -> (B, C, H, W)
+        train_loader: 데이터로더
+        device: 디바이스 (None 가능)
+        steps: 처리할 최대 이미지(샘플) 수
+
+    Returns:
+        (channel_mean, channel_std) : 각각 (1, C, 1, 1) 형태의 텐서
+    """
+    total_sum = None
+    total_sumsq = None
+    images_processed = 0
+    spatial_hw = None
+
+    with tqdm(desc='Computing mean and variance of features', total=steps) as pbar:
+        for image_fe, _ in train_loader:
+            if is_cuda_device(device):
+                image_fe = image_fe.to(device)
+
+            output = extractor.embed(image_fe)  # (B, C, H, W)
+
+            B, C, H, W = output.shape
+            if total_sum is None:
+                total_sum = torch.zeros(C, device=output.device, dtype=output.dtype)
+                total_sumsq = torch.zeros(C, device=output.device, dtype=output.dtype)
+                spatial_hw = (H, W)
+
+            batch_sum = torch.sum(output, dim=[0, 2, 3])
+            batch_sumsq = torch.sum(output * output, dim=[0, 2, 3])
+
+            total_sum += batch_sum
+            total_sumsq += batch_sumsq
+
+            images_processed += B
+
+            if images_processed >= steps:
+                pbar.update(steps - pbar.n)
+                break
+            else:
+                pbar.update(B)
+
+    if total_sum is None:
+        raise ValueError('No images processed in feature_normalization')
+
+    H, W = spatial_hw
+    total_elements = images_processed * H * W
+
+    channel_mean = total_sum / float(total_elements)
+    channel_var = (total_sumsq / float(total_elements)) - channel_mean * channel_mean
+    channel_var = torch.clamp(channel_var, min=0.0)
+    channel_std = torch.sqrt(channel_var)
+
+    channel_mean = channel_mean[None, :, None, None]
+    channel_std = channel_std[None, :, None, None]
+
+    if is_cuda_device(device):
+        channel_mean = channel_mean.to(device)
+        channel_std = channel_std.to(device)
+
+    return channel_mean, channel_std
