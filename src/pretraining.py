@@ -7,7 +7,6 @@ import torch.nn.functional as F # PyTorch의 함수형 API
 import numpy as np  
 import torch
 from torch.utils.data import DataLoader # 데이터 로딩 유틸리티
-from torchvision import transforms  # 이미지 변환 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
 from core.teacher import get_pdn_small, get_pdn_medium
@@ -15,6 +14,7 @@ from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
 from tools.constants import SEED, OUT_CHANNELS
 from core.normalization import feature_normalization
+from core.image_transforms import get_pretraining_transform
 
 
 def get_argparse():
@@ -30,31 +30,7 @@ def get_argparse():
     parser.add_argument('--batch_size', type=int, default=16, help='Batch size for training')
     parser.add_argument('--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
     
-    
     return parser.parse_args()
-
-# 상수 정의
-grayscale_transform = transforms.RandomGrayscale(p=0.1)  # apply same to both
-# Wide_ResNet101_2의 입력 크기: 512x512
-extractor_transform = transforms.Compose([
-    transforms.Resize(size=(512, 512)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-])
-# PDN의 입력 크기: 256x256
-pdn_transform = transforms.Compose([
-    transforms.Resize(size=(256, 256)),
-    transforms.ToTensor(),
-    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-])
-
-def train_transform(image):
-    image = grayscale_transform(image)
-    
-    return extractor_transform(image), pdn_transform(image)
-
-
-
 
 class FeatureExtractor(torch.nn.Module):
     def __init__(self, backbone, layers_to_extract_from, device, input_shape):
@@ -342,7 +318,7 @@ def main():
     else:
         raise Exception()
 
-    train_set = ImageFolderWithoutTarget(root=config.imagenet_train_path, transform=train_transform)
+    train_set = ImageFolderWithoutTarget(root=config.imagenet_train_path, transform=get_pretraining_transform)
     train_loader = DataLoader(dataset=train_set, batch_size=config.batch_size, shuffle=True, num_workers=7, pin_memory=True)
     train_loader = InfiniteDataloader(loader=train_loader)
 

@@ -97,6 +97,16 @@ def get_transforms(image_size=256) -> tuple:
     
     return default_transform, transform_ae, train_transform
 
+def get_pretraining_transform(image):
+    grayscale_transform = transforms.RandomGrayscale(p=0.1)
+    
+    image = grayscale_transform(image)
+    # Wide_ResNet101_2의 입력 크기: 512x512
+    extractor_transform = get_default_transform(image_size=512)
+    # PDN의 입력 크기: 256x256
+    pdn_transform = get_default_transform(image_size=256)
+    
+    return extractor_transform(image), pdn_transform(image)
 
 #################### 모듈 테스트용 코드 ####################
 if __name__ == "__main__":
