@@ -121,6 +121,22 @@
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
+        },
+        {
+            "name": "benchmark models",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/benchmark_models.py",
+            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
+            "args": [
+                "--model-size", "small",
+                "--ae_type", "original",
+                "--reps", "2000",
+                "--warmup", "1000",
+                "--gpu", "1",
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/"
         }
     ]
 }
