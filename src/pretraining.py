@@ -1,5 +1,3 @@
-#!/usr/bin/python
-# -*- coding: utf-8 -*-
 import torchvision  # PyTorch의 컴퓨터 비전 라이브러리
 import argparse # 명령줄 인자 파싱 라이브러리
 import os   # 운영체제 인터페이스 라이브러리
@@ -14,6 +12,8 @@ from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가�
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
 from core.teacher import get_pdn_small, get_pdn_medium
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
+from tools.gpu_utils import setup_gpu_device, is_cuda_device
+from tools.constants import SEED, OUT_CHANNELS
 
 
 def get_argparse():
@@ -23,18 +23,16 @@ def get_argparse():
     """
     parser = argparse.ArgumentParser(prog='ProgramName', description='What the program does', epilog='Text at the bottom of help')
     parser.add_argument('-o', '--output_folder', default='output/pretraining/1/')
+    parser.add_argument('--imagenet_train_path', default='/data/Datasets/ILSVRC2012/ILSVRC2012_img_train', help='Path to ImageNet training images')
+    parser.add_argument('--model_size', default='small', choices=['small', 'medium'], help='PDN model size to train')
+    parser.add_argument('--train_steps', type=int, default=60000, help='Number of training steps for PDN')
+    parser.add_argument('--batch_size', type=int, default=16, help='Batch size for training')
+    parser.add_argument('--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
+    
     
     return parser.parse_args()
 
-# variables
-model_size = 'small'
-imagenet_train_path = './ILSVRC/Data/CLS-LOC/train'
-seed = 42
-on_gpu = torch.cuda.is_available()
-device = 'cuda' if on_gpu else 'cpu'
-
 # 상수 정의
-out_channels = 384
 grayscale_transform = transforms.RandomGrayscale(p=0.1)  # apply same to both
 # Wide_ResNet101_2의 입력 크기: 512x512
 extractor_transform = transforms.Compose([
@@ -55,7 +53,7 @@ def train_transform(image):
     return extractor_transform(image), pdn_transform(image)
 
 @torch.no_grad()    # 학습이 아닌 통계 추출 용도이므로 그래디언트 계산 비활성화
-def feature_normalization(extractor, train_loader, steps=10000):
+def feature_normalization(extractor, train_loader, device, steps=10000):
     """
     WideResNet101의 feature를 정규화하기 위한 채널별 평균과 표준편차를 계산하는 함수
     모델의 안정적인 훈련을 위해 필요
@@ -66,7 +64,7 @@ def feature_normalization(extractor, train_loader, steps=10000):
     normalization_count = 0
     with tqdm(desc='Computing mean of features', total=steps) as pbar:
         for image_fe, _ in train_loader:
-            if on_gpu:
+            if is_cuda_device(device):
                 image_fe = image_fe.cuda()
             
             # Wide ResNet101_2로부터 특징 추출
@@ -91,7 +89,7 @@ def feature_normalization(extractor, train_loader, steps=10000):
     normalization_count = 0
     with tqdm(desc='Computing variance of features', total=steps) as pbar:
         for image_fe, _ in train_loader:
-            if on_gpu:
+            if is_cuda_device(device):
                 image_fe = image_fe.cuda()
 
             output = extractor.embed(image_fe)  # (B, 384, 64, 64)
@@ -136,7 +134,7 @@ class FeatureExtractor(torch.nn.Module):
         preprocessing = Preprocessing(feature_dimensions, 1024)
         self.forward_modules["preprocessing"] = preprocessing
 
-        preadapt_aggregator = Aggregator(target_dim=out_channels)
+        preadapt_aggregator = Aggregator(target_dim=OUT_CHANNELS)
 
         _ = preadapt_aggregator.to(self.device)
 
@@ -192,7 +190,7 @@ class FeatureExtractor(torch.nn.Module):
         # sized features, these are brought into the correct form here.
         features = self.forward_modules["preprocessing"](features)
         features = self.forward_modules["preadapt_aggregator"](features)
-        features = torch.reshape(features, (-1, 64, 64, out_channels))
+        features = torch.reshape(features, (-1, 64, 64, OUT_CHANNELS))
         features = torch.permute(features, (0, 3, 1, 2))
 
         return features
@@ -374,14 +372,17 @@ class LastLayerToExtractReachedException(Exception):
 # 논문 속 Appendix A.2. Distillation 재현
 def main():
     # 재현성을 위한 시드 고정
-    torch.manual_seed(seed)
-    np.random.seed(seed)
-    random.seed(seed)
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+    random.seed(SEED)
 
     # argparse 설정
     config = get_argparse()
 
-    os.makedirs(config.output_folder)
+    os.makedirs(config.output_folder, exist_ok=True)
+
+    # GPU 디바이스 설정
+    device, selected_gpu = setup_gpu_device(preferred_gpu=config.gpu, verbose=True)
 
     # Wide_ResNet101_2 모델을 백본으로 사용
     backbone = torchvision.models.wide_resnet101_2(weights=Wide_ResNet101_2_Weights.IMAGENET1K_V1)
@@ -393,30 +394,30 @@ def main():
                                  input_shape=(3, 512, 512))
 
     # PDN 모델 선택
-    if model_size == 'small':
-        pdn = get_pdn_small(out_channels=out_channels, padding=True)
-    elif model_size == 'medium':
-        pdn = get_pdn_medium(out_channels=out_channels, padding=True)
+    if config.model_size == 'small':
+        pdn = get_pdn_small(out_channels=OUT_CHANNELS, padding=True)
+    elif config.model_size == 'medium':
+        pdn = get_pdn_medium(out_channels=OUT_CHANNELS, padding=True)
     else:
         raise Exception()
 
-    train_set = ImageFolderWithoutTarget(root=imagenet_train_path, transform=train_transform)
-    train_loader = DataLoader(dataset=train_set, batch_size=16, shuffle=True, num_workers=7, pin_memory=True)
+    train_set = ImageFolderWithoutTarget(root=config.imagenet_train_path, transform=train_transform)
+    train_loader = DataLoader(dataset=train_set, batch_size=config.batch_size, shuffle=True, num_workers=7, pin_memory=True)
     train_loader = InfiniteDataloader(loader=train_loader)
 
-    channel_mean, channel_std = feature_normalization(extractor=extractor, train_loader=train_loader)
+    channel_mean, channel_std = feature_normalization(extractor=extractor, train_loader=train_loader, device=device)
 
     # PDN 모델 훈련
     pdn.train()
-    if on_gpu:
+    if is_cuda_device(device):
         pdn = pdn.cuda()
         
     # 옵티마이저 설정 (Adam, 학습률 1e-4, 가중치 감쇠 1e-5)
     optimizer = torch.optim.Adam(pdn.parameters(), lr=1e-4, weight_decay=1e-5)
 
-    tqdm_obj = tqdm(range(60000))
+    tqdm_obj = tqdm(range(config.train_steps), desc='PDN Training')
     for iteration, (image_fe, image_pdn) in zip(tqdm_obj, train_loader):
-        if on_gpu:
+        if is_cuda_device(device):
             image_fe = image_fe.cuda()
             image_pdn = image_pdn.cuda()
         
@@ -435,13 +436,9 @@ def main():
 
         tqdm_obj.set_description(desc=f'{(loss.item())}')
 
-        # 중간 결과 저장
-        if iteration % 10000 == 0:
-            torch.save(obj=pdn, f=os.path.join(config.output_folder, f'teacher_{model_size}_tmp.pth'))
-            torch.save(obj=pdn.state_dict(), f=os.path.join(config.output_folder, f'teacher_{model_size}_tmp_state.pth'))
     # 최종 모델 저장
-    torch.save(obj=pdn, f=os.path.join(config.output_folder, f'teacher_{model_size}_final.pth'))
-    torch.save(obj=pdn.state_dict(), f=os.path.join(config.output_folder, f'teacher_{model_size}_final_state.pth'))
+    torch.save(obj=pdn, f=os.path.join(config.output_folder, f'teacher_{config.model_size}_final.pth'))
+    torch.save(obj=pdn.state_dict(), f=os.path.join(config.output_folder, f'teacher_{config.model_size}_final_state.pth'))
     # 저장 내용: 모델 구조 + 가중치
 
 if __name__ == '__main__':
