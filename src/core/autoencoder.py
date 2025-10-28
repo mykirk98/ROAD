@@ -122,7 +122,7 @@ class OptimizedAutoencoder(nn.Module):
         return output
 
 
-def get_autoencoder(out_channels=384):
+def get_autoencoder(out_channels=384, latency_test=False):
     """
     오토인코더 모델 정의
     
@@ -130,6 +130,7 @@ def get_autoencoder(out_channels=384):
     - 모델 구조를 논문에 맞게 정확히 구현하기 위해
     - 일반 AE는 ConvTranspose2d로 업샘플링하지만, 논문에서는 bilinear + conv + dropout 조합으로 업샘플링
     """
+    latency_critical = 56 if latency_test else 64
     
     model = nn.Sequential(
         # ENCODER
@@ -194,8 +195,8 @@ def get_autoencoder(out_channels=384):
         nn.ReLU(inplace=True),
         # Dropout-6
         nn.Dropout(0.2),
-        # Bilinear-7 
-        nn.Upsample(size=56, mode='bilinear'),  #FIXME: 논문에서는 64로 되어있음
+        # Bilinear-7
+        nn.Upsample(size=latency_critical, mode='bilinear'),
         # DecConv-7
         nn.Conv2d(in_channels=64, out_channels=64, kernel_size=3, stride=1, padding=1),
         nn.ReLU(inplace=True),

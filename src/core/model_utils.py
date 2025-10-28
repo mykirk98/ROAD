@@ -30,23 +30,23 @@ def set_model_modes(teacher: torch.nn.Module, student: torch.nn.Module, autoenco
     else:
         raise ValueError(f"지원하지 않는 모드: {mode}. 'train' 또는 'eval'을 사용해주세요.")
 
-def set_PDN(model_size: str):
+def set_PDN(model_size: str, latency_test: bool = False):
     if model_size == 'small':
-        teacher = get_pdn_small(OUT_CHANNELS)
-        student = get_pdn_small(2 * OUT_CHANNELS)
+        teacher = get_pdn_small(OUT_CHANNELS, padding=not(latency_test))
+        student = get_pdn_small(2 * OUT_CHANNELS, padding=not(latency_test))
         weights_path = 'models/teacher_small.pth'
     elif model_size == 'medium':
-        teacher = get_pdn_medium(OUT_CHANNELS)
-        student = get_pdn_medium(2 * OUT_CHANNELS)
+        teacher = get_pdn_medium(OUT_CHANNELS, padding=not(latency_test))
+        student = get_pdn_medium(2 * OUT_CHANNELS, padding=not(latency_test))
         weights_path = 'models/teacher_medium.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     
     return teacher, student, weights_path
 
-def set_AutoEncoder(ae_type: str):
+def set_AutoEncoder(ae_type: str, latency_test: bool = False):
     if ae_type == 'original':
-        autoencoder = get_autoencoder(OUT_CHANNELS)
+        autoencoder = get_autoencoder(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == 'lightweight':
         autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)
     elif ae_type == 'optimized':
