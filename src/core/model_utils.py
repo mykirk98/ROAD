@@ -47,10 +47,10 @@ def set_PDN(model_size: str, latency_test: bool = False):
 def set_AutoEncoder(ae_type: str, latency_test: bool = False):
     if ae_type == 'original':
         autoencoder = get_autoencoder(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == 'lightweight':
-        autoencoder = get_lightweight_autoencoder(OUT_CHANNELS)
-    elif ae_type == 'optimized':
-        autoencoder = get_optimized_autoencoder(OUT_CHANNELS)
+    elif ae_type == 'transpose':
+        autoencoder = get_autoencoder_transpose(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '6upsample':
+        autoencoder = get_autoencoder_6upsample(OUT_CHANNELS, latency_test=latency_test)
     else:
         raise Exception(f"Unsupported ae_type: {ae_type}")
 

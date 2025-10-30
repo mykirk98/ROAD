@@ -25,7 +25,7 @@ def myArgParser():
     parser.add_argument('-c', '--cls', default='bottle', help='One of 15 Mvtec AD or 5 Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
     parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
-    parser.add_argument('-a', '--ae_type', default='original', choices=['original', 'lightweight', 'optimized'], help='Type of autoencoder architecture')
+    parser.add_argument('-a', '--ae_type', default='original', help='Type of autoencoder architecture')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
     parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
@@ -72,7 +72,6 @@ def main():
     # teacher 사전 훈련된 가중치 로드
     state_dict = torch.load(f=weights_path, map_location='cpu')
     teacher.load_state_dict(state_dict)
-    print(f"Loaded teacher weights from: {weights_path}")
 
     set_model_modes(teacher, student, autoencoder, mode='train')
 
@@ -130,7 +129,7 @@ def main():
         ae_output = autoencoder(image_ae)
         # Compute the normalized teacher output for image_ae
         with torch.no_grad():
-            teacher_output_ae = teacher(image_ae)
+            teacher_output_ae = teacher(image_ae)   #TODO: teacher의 출력을 두 번 계산하지 않고 재사용하도록 수정 가능하지 않을까?
             teacher_output_ae = (teacher_output_ae - teacher_mean) / teacher_std
         
         # Compute the student output for image_ae

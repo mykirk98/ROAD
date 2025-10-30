@@ -207,6 +207,92 @@ def get_autoencoder(out_channels=384, latency_test=False):
     return model
 
 
+def get_autoencoder_transpose(out_channels=384, latency_test=False):
+    """
+    오토인코더 모델 (Bilinear Upsample 제거 버전)
+    - nn.Upsample → nn.ConvTranspose2d 로 대체
+    - 업샘플 해상도는 원래 업샘플 크기와 유사하도록 stride와 kernel로 조절
+    """
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ENCODER
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=8),  # bottleneck
+
+        # DECODER with ConvTranspose2d
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+        nn.ConvTranspose2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),
+
+        # 마지막 출력 해상도 보정
+        nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1), nn.ReLU(inplace=True),
+        nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1)
+    )
+
+    return model
+
+
+def get_autoencoder_6upsample(out_channels=384, latency_test=False):
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ----- ENCODER -----
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 64 -> 32
+        nn.ReLU(inplace=True),
+        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), # 32 -> 16
+        nn.ReLU(inplace=True),
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), # 16 -> 8
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), # 8 -> 4
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), # 4 -> 2
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=2),                      # 2 -> 1
+
+        # ----- DECODER (2x 업샘플 반복, 총 6단계) -----
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 1 -> 2
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 2 -> 4
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 4 -> 8
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 8 -> 16
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 16 -> 32
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Upsample(size=latency_critical, mode='bilinear', align_corners=False),  # 32 -> 64
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(64, out_channels, kernel_size=3, padding=1)  # Final output
+    )
+
+    return model
+
+
 def get_optimized_autoencoder(out_channels=384, output_size=56):
     """
     최적화된 오토인코더를 생성하여 반환합니다.
@@ -222,55 +308,3 @@ def get_optimized_autoencoder(out_channels=384, output_size=56):
     - Teacher 출력과 크기 매칭
     """
     return OptimizedAutoencoder(out_channels, output_size)
-
-
-def get_lightweight_autoencoder(out_channels=384, latent_dim=64, output_size=56):
-    """
-    경량화된 오토인코더 모델을 생성하여 반환합니다.
-    Teacher 출력과 크기를 맞추기 위해 최종 출력 크기를 조정합니다.
-
-    Args:
-        out_channels: 출력 채널 수 (기본값: 384)
-        latent_dim: 잠재 공간 차원 (기본값: 64)
-        output_size: 최종 출력 크기 (기본값: 56, teacher 출력과 맞춤)
-
-    특징:
-    - 얕은 구조로 계산량 감소
-    - 채널 수 축소로 파라미터 수 줄임
-    - 최종 출력을 teacher 크기(56x56)에 맞춤
-    - 입력: (B, 3, 256, 256)
-    - 출력: (B, out_channels, 56, 56)
-    """
-
-    model = nn.Sequential(
-        # -------------------- ENCODER --------------------
-        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 256 -> 128
-        nn.ReLU(inplace=True),
-        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),  # 128 -> 64
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 64 -> 32
-        nn.ReLU(inplace=True),
-        nn.Conv2d(128, latent_dim, kernel_size=4, stride=2, padding=1),  # 32 -> 16
-        nn.ReLU(inplace=True),
-
-        # -------------------- DECODER --------------------
-        # 16 -> 32
-        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
-        nn.Conv2d(latent_dim, 128, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # 32 -> 64  
-        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),
-        nn.Conv2d(128, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # 64 -> 56 (teacher 출력과 맞춤)
-        nn.Upsample(size=output_size, mode='bilinear', align_corners=False),
-        nn.Conv2d(64, 32, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-        
-        # 최종 출력 레이어
-        nn.Conv2d(32, out_channels, kernel_size=3, padding=1)
-    )
-
-    return model
