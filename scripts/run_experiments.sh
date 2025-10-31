@@ -21,10 +21,10 @@ fi
 conda activate efficientad || true
 
 # User-configurable variables
-GPUS=(2 3 4 5 6)               # default GPU list; change as needed or pass via env
-MODEL_SIZE="medium"  # 'small' or 'medium'
-EXP_ID="medium/AE-original/ImageNet-O"
-AUTOENCODER="original"  # 'original', 'lightweight', 'optimized'
+GPUS=(3 5 6)               # default GPU list; change as needed or pass via env
+MODEL_SIZE="small"  # 'small' or 'medium'
+EXP_ID="small/AE-6upsample/ImageNet-O/padding-on"
+AUTOENCODER="6upsample"  # 'original', 'transpose', '6upsample'
 # IMAGENET="none"
 IMAGENET="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"   # path to ImageNet train images
 TRAIN_STEPS=70000
@@ -37,7 +37,8 @@ mkdir -p "$LOG_DIR"
 MVTEC_AD_CLASSES=(bottle cable capsule carpet grid hazelnut leather metal_nut pill screw tile toothbrush transistor wood zipper)
 
 # MVTEC_LOCO_AD 5 classes
-MVTEC_LOCO_AD_CLASSES=(breakfast_box juice_bottle pushpins screw_bag splicing_connectors)
+# MVTEC_LOCO_AD_CLASSES=(breakfast_box juice_bottle pushpins screw_bag splicing_connectors)
+MVTEC_LOCO_AD_CLASSES=(pushpins screw_bag splicing_connectors)
 
 run_dataset_classes() {
   local dataset="$1"
@@ -65,7 +66,7 @@ run_dataset_classes() {
       gpu=${GPUS[$j]}
       logfile="$LOG_DIR/efficientad_${dataset}_${cls}_gpu${gpu}_$(date +%Y%m%d_%H%M%S).log"
 
-      cmd=(python src/efficientad.py --dataset "$dataset" --cls "$cls" --exp_id "$EXP_ID" --model_size "$MODEL_SIZE" --imagenet_train_path "$IMAGENET" --train_steps "$TRAIN_STEPS" --gpu "$gpu")
+      cmd=(python src/efficientad.py --dataset "$dataset" --cls "$cls" --exp_id "$EXP_ID" --model_size "$MODEL_SIZE" --ae_type "$AUTOENCODER" --imagenet_train_path "$IMAGENET" --train_steps "$TRAIN_STEPS" --gpu "$gpu")
 
       echo "🔧 시작: ${cmd[*]}  > $logfile"
       if [ "$DRY_RUN" = "True" ]; then
@@ -115,7 +116,7 @@ run_dataset_classes() {
 echo "=== START: Sequential experiments $(date) ==="
 
 # 1) run MVTEC_AD (use dataset identifier exactly as efficientad expects)
-run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
+# run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
 
 # 2) run MVTEC_LOCO_AD
 run_dataset_classes "MVTEC_LOCO_AD" MVTEC_LOCO_AD_CLASSES

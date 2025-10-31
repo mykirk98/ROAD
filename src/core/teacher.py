@@ -28,6 +28,8 @@ def get_pdn_small(out_channels=384, padding=False):
     
     return model
 
+#TODO: pdn_small에서 kernel_size=3으로 변경하고, padding도 변경하여 새로운 모델 생성. 단, 입력, 출력 크기는 동일하게 유지 필요
+
 def get_pdn_medium(out_channels=384, padding=False):
     if padding == True:
         pad_mult = 1

@@ -16,14 +16,15 @@ fi
 conda activate efficientad || true
 
 # 실험결과를 평가할지 여부와 메트릭 출력 여부 설정
-EVAL="False"
-PRINT_METRICS="True"
+EVAL="True"
+PRINT_METRICS="False"
 
 # mvtec_loco_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
 # 기본값
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mvtec_loco_ad_evaluation_configs.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD"
 OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD"
+# OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD/small/AE-original"
 METRIC_TYPE="classification"  # "localization" 또는 "classification"
 DRY_RUN="False"
 

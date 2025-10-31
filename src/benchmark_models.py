@@ -20,10 +20,10 @@ def parse_args():
     p.add_argument('--model-size', default='medium', choices=['small', 'medium'])
     p.add_argument('--ae_type', default='original')
     p.add_argument('--reps', type=int, default=2000)
-    p.add_argument('--warmup', type=int, default=200)
-    p.add_argument('--batch-size', type=int, default=1)
+    p.add_argument('--warmup', type=int, default=1000)
+    p.add_argument('--batch_size', type=int, default=1)
     p.add_argument('--gpu', type=int, default=None, help='Preferred GPU id (optional)')
-    p.add_argument('--input-size', type=int, default=256, help='Input image spatial size (default 256)')
+    p.add_argument('--input_size', type=int, default=256, help='Input image spatial size (default 256)')
     p.add_argument('--dtype', choices=['auto','fp16','fp32'], default='auto', help='Precision to run: auto picks fp16 when GPU available')
     return p.parse_args()
 
