@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 """
 Measure and compare inference latency of PDN (teacher) and AutoEncoder.
-Usage examples:
-  python3 src/benchmark_models.py --model-size medium --ae_type original --reps 2000 --warmup 200 --batch-size 1 --gpu 0
-  python3 src/benchmark_models.py --reps 500 --warmup 50 --batch-size 8
 
 Outputs per-model: mean, median, std, p99 latency (seconds) and throughput (images/sec).
 """
@@ -21,10 +18,7 @@ def parse_args():
     p.add_argument('--ae_type', default='original')
     p.add_argument('--reps', type=int, default=2000)
     p.add_argument('--warmup', type=int, default=1000)
-    p.add_argument('--batch_size', type=int, default=1)
     p.add_argument('--gpu', type=int, default=None, help='Preferred GPU id (optional)')
-    p.add_argument('--input_size', type=int, default=256, help='Input image spatial size (default 256)')
-    p.add_argument('--dtype', choices=['auto','fp16','fp32'], default='auto', help='Precision to run: auto picks fp16 when GPU available')
     return p.parse_args()
 
 
@@ -32,7 +26,6 @@ def measure_latency(model, device, input_shape, reps=2000, warmup=200, dtype=tor
     """Measure per-iteration latency (seconds) for forward passes.
     model: a ready-to-run model in eval mode
     device: device string or torch.device
-    input_shape: tuple like (B, C, H, W)
     returns: numpy array of per-iter latencies (seconds)
     """
     model.eval()
@@ -75,17 +68,11 @@ def measure_latency(model, device, input_shape, reps=2000, warmup=200, dtype=tor
     return np.array(times)
 
 
-def summarize_times(times, batch_size):
+def summarize_times(times):
     mean = float(np.mean(times))
-    median = float(np.median(times))
-    std = float(np.std(times))
-    p99 = float(np.percentile(times, 99))
-    throughput = batch_size / mean if mean > 0 else float('inf')
+    throughput = 1 / mean if mean > 0 else float('inf')
     return {
         'mean_s': mean,
-        'median_s': median,
-        'std_s': std,
-        'p99_s': p99,
         'throughput_imgs_per_s': throughput
     }
 
@@ -97,14 +84,9 @@ def main():
     use_cuda = is_cuda_device(device)
 
     # choose dtype
-    if args.dtype == 'auto':
-        dtype = torch.float16 if use_cuda else torch.float32
-    elif args.dtype == 'fp16':
-        dtype = torch.float16
-    else:
-        dtype = torch.float32
+    dtype = torch.float16 if use_cuda else torch.float32
 
-    print(f"Device: {device} | use_cuda={use_cuda} | dtype={dtype} | batch_size={args.batch_size}")
+    print(f"Device: {device} | use_cuda={use_cuda} | dtype={dtype}")
 
     # Initialize models
     print('Initializing models...')
@@ -124,28 +106,28 @@ def main():
             teacher.cuda(); autoencoder.cuda(); student.cuda()
 
     # Input shape
-    input_shape = (args.batch_size, 3, args.input_size, args.input_size)
+    input_shape = (1, 3, 256, 256)
 
     print('Warming up and measuring...')
 
     # Measure teacher (PDN)
     t_times = measure_latency(teacher, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
     print('Teacher (PDN) timing summary:')
-    t_stats = summarize_times(t_times, args.batch_size)
+    t_stats = summarize_times(t_times)
     for k, v in t_stats.items():
         print(f'  {k}: {v}')
 
     # Measure autoencoder
     ae_times = measure_latency(autoencoder, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
     print('AutoEncoder timing summary:')
-    ae_stats = summarize_times(ae_times, args.batch_size)
+    ae_stats = summarize_times(ae_times)
     for k, v in ae_stats.items():
         print(f'  {k}: {v}')
 
     # Optional: compare student too
     s_times = measure_latency(student, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
     print('Student timing summary:')
-    s_stats = summarize_times(s_times, args.batch_size)
+    s_stats = summarize_times(s_times)
     for k, v in s_stats.items():
         print(f'  {k}: {v}')
 

@@ -28,7 +28,7 @@ quant_mult = torch.e
 quant_add = torch.pi
 with torch.no_grad():
     times = []
-    for rep in range(2000):
+    for rep in range(10000):
         image = torch.randn(1, 3, 256, 256, dtype=torch.float16 if gpu else torch.float32)
         start = time()
         if is_cuda_device(gpu):
