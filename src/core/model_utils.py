@@ -51,6 +51,8 @@ def set_AutoEncoder(ae_type: str, latency_test: bool = False):
         autoencoder = get_autoencoder_transpose(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == '6upsample':
         autoencoder = get_autoencoder_6upsample(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == 'depthwise':
+        autoencoder = get_autoencoder_depthwise(OUT_CHANNELS, latency_test=latency_test)
     else:
         raise Exception(f"Unsupported ae_type: {ae_type}")
 

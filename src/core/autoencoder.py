@@ -292,6 +292,74 @@ def get_autoencoder_6upsample(out_channels=384, latency_test=False):
 
     return model
 
+def depthwise_separable_conv(in_channels, out_channels, kernel_size, stride=1, padding=0):
+    """
+    Depthwise Separable Convolution: Depthwise + Pointwise
+    """
+    return nn.Sequential(
+        nn.Conv2d(in_channels, in_channels, kernel_size, stride, padding, groups=in_channels),  # Depthwise
+        nn.Conv2d(in_channels, out_channels, kernel_size=1)  # Pointwise
+    )
+
+def get_autoencoder_depthwise(out_channels=384, latency_test=False):
+    """
+    Depthwise Separable Conv 적용된 오토인코더
+    """
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ENCODER
+        depthwise_separable_conv(3, 32, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(32, 32, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(32, 64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(64, 64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(64, 64, kernel_size=4, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(64, 64, kernel_size=8),
+
+        # DECODER
+        nn.Upsample(size=3, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=8, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=15, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=32, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=63, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=127, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=latency_critical, mode='bilinear'),
+        depthwise_separable_conv(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        depthwise_separable_conv(64, out_channels, kernel_size=3, padding=1)
+    )
+
+    return model
+
 
 def get_optimized_autoencoder(out_channels=384, output_size=56):
     """
