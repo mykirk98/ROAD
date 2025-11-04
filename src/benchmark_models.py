@@ -14,9 +14,9 @@ from core.model_utils import set_PDN, set_AutoEncoder
 
 def parse_args():
     p = argparse.ArgumentParser()
-    p.add_argument('--model-size', default='medium', choices=['small', 'medium'])
+    p.add_argument('--model-size', default='small')
     p.add_argument('--ae_type', default='original')
-    p.add_argument('--reps', type=int, default=2000)
+    p.add_argument('--reps', type=int, default=10000)
     p.add_argument('--warmup', type=int, default=1000)
     p.add_argument('--gpu', type=int, default=None, help='Preferred GPU id (optional)')
     return p.parse_args()
