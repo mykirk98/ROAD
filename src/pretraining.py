@@ -9,7 +9,7 @@ import torch
 from torch.utils.data import DataLoader # 데이터 로딩 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
-from core.teacher import get_pdn_small, get_pdn_medium
+from core.teacher import get_pdn_small, get_pdn_medium, get_pdn_small_depthwise, get_pdn_medium_depthwise
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
 from tools.constants import SEED, OUT_CHANNELS
@@ -25,7 +25,7 @@ def get_argparse():
     parser = argparse.ArgumentParser(prog='ProgramName', description='What the program does', epilog='Text at the bottom of help')
     parser.add_argument('-o', '--output_folder', default='output/pretraining/1/')
     parser.add_argument('--imagenet_train_path', default='/data/Datasets/ILSVRC2012/ILSVRC2012_img_train', help='Path to ImageNet training images')
-    parser.add_argument('--model_size', default='small', choices=['small', 'medium'], help='PDN model size to train')
+    parser.add_argument('--model_size', default='small', help='PDN model size to train')
     parser.add_argument('--train_steps', type=int, default=60000, help='Number of training steps for PDN')
     parser.add_argument('--batch_size', type=int, default=16, help='Batch size for training')
     parser.add_argument('--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
@@ -315,6 +315,10 @@ def main():
         pdn = get_pdn_small(out_channels=OUT_CHANNELS, padding=True)
     elif config.model_size == 'medium':
         pdn = get_pdn_medium(out_channels=OUT_CHANNELS, padding=True)
+    elif config.model_size == 'small_depthwise':
+        pdn = get_pdn_small_depthwise(out_channels=OUT_CHANNELS, padding=True)
+    elif config.model_size == 'medium_depthwise':
+        pdn = get_pdn_medium_depthwise(out_channels=OUT_CHANNELS, padding=True)
     else:
         raise Exception()
 

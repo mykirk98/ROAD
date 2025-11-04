@@ -39,6 +39,14 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_medium(OUT_CHANNELS, padding=not(latency_test))
         student = get_pdn_medium(2 * OUT_CHANNELS, padding=not(latency_test))
         weights_path = 'models/teacher_medium.pth'
+    elif model_size == 'small_depthwise':
+        teacher = get_pdn_small_depthwise(OUT_CHANNELS, padding=not(latency_test))
+        student = get_pdn_small_depthwise(2 * OUT_CHANNELS, padding=not(latency_test))
+        weights_path = 'models/teacher_small_depthwise_state.pth'
+    elif model_size == 'medium_depthwise':
+        teacher = get_pdn_medium_depthwise(OUT_CHANNELS, padding=not(latency_test))
+        student = get_pdn_medium_depthwise(2 * OUT_CHANNELS, padding=not(latency_test))
+        weights_path = 'models/teacher_medium_depthwise_state.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     
