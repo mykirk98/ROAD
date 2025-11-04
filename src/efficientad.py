@@ -24,7 +24,7 @@ def myArgParser():
     parser.add_argument('-d', '--dataset', default='MVTEC_AD', help='MVTEC_AD or MVTEC_LOCO_AD')
     parser.add_argument('-c', '--cls', default='bottle', help='One of 15 Mvtec AD or 5 Mvtec LOCO')
     parser.add_argument('-o', '--exp_id', default='1')
-    parser.add_argument('-m', '--model_size', default='small', choices=['small', 'medium'])
+    parser.add_argument('-m', '--model_size', default='small')
     parser.add_argument('-a', '--ae_type', default='original', help='Type of autoencoder architecture')
     parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
     parser.add_argument('-t', '--train_steps', type=int, default=70000)
