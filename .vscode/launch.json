@@ -28,83 +28,10 @@
                 "--ae_type", "original",
                 "--imagenet_train_path", "/data/Datasets/ILSVRC2012/ILSVRC2012_img_train",
                 "--train_steps", "1000",
-                "--gpu", "1"
+                "--gpu", "2"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
-        },
-
-
-
-        {
-            "name": "MVTec-AD: single exp evaluation",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_experiment.py",
-            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
-            "args": [
-                "--anomaly_maps_dir", "${workspaceFolder}/experiments/small/MVTEC_AD",
-                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
-                "--output_dir", "${workspaceFolder}/results",
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}/mvtec_ad_evaluation"
-        },
-
-
-
-        {
-            "name": "MVTec-AD: multiple exp evaluation",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/mvtec_ad_evaluation/evaluate_multiple_experiments.py",
-            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
-            "args": [
-                "--experiment_configs", "${workspaceFolder}/mvtec_ad_evaluation/experiment_configs.json",
-                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_AD",
-                "--output_dir", "${workspaceFolder}/results"
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}"
-        },
-        {
-            "name": "MVTec-LOCO-AD: single exp evaluation",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/mvtec_loco_ad_evaluation/evaluate_experiment.py",
-            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
-            "args": [
-                "--object_name", "breakfast_box",
-                "--anomaly_maps_dir", "${workspaceFolder}/experiments/small/MVTEC_LOCO_AD",
-                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD",
-                "--output_dir", "${workspaceFolder}/metrics",
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}/mvtec_loco_ad_evaluation"
-        },
-        {
-            "name": "MVTec-LOCO-AD: multiple exp evaluation",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/mvtec_loco_ad_evaluation/evaluate_multiple_experiments.py",
-            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
-            "args": [
-                "--experiment_configs", "${workspaceFolder}/mvtec_loco_ad_evaluation/experiment_configs.json",
-                "--dataset_base_dir", "/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD",
-                "--output_dir", "${workspaceFolder}/metrics"
-            ],
-            "console": "integratedTerminal",
-            "cwd": "${workspaceFolder}/mvtec_loco_ad_evaluation"
-        },
-        {
-            "name": "data tabulation",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/mvtec_ad_evaluation/print_metrics.py",
-            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
-            "args": [
-                "--metrics_folder", "/home/gpuadmin/changseong/myEfficientAD/metrics/",
-            ]
         },
         {
             "name": "pretraining",
@@ -113,11 +40,11 @@
             "program": "${workspaceFolder}/src/pretraining.py",
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
-                "--model_size", "small",
+                "--model_size", "small_3x3",
                 "--imagenet_train_path", "/data/Datasets/ILSVRC2012/ILSVRC2012_img_train",
                 "--train_steps", "1000",
                 "--output_folder", "${workspaceFolder}/pretrained_models/tmp",
-                "--gpu", "1"
+                "--gpu", "7"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
@@ -129,11 +56,28 @@
             "program": "${workspaceFolder}/src/benchmark_models.py",
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
-                "--model-size", "small",
+                "--model-size", "small_3x3",
                 "--ae_type", "original",
-                "--reps", "2000",
+                "--reps", "10000",
                 "--warmup", "1000",
-                "--gpu", "1",
+                "--gpu", "7",
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/"
+        },
+        {
+            "name": "model summary",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/model_summary.py",
+            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
+            "args": [
+                "--model", "autoencoder",   // teacher, student, autoencoder, all
+                "--model-size", "small",   // small, medium, small_3x3, medium_3x3, small_depthwise, medium_depthwise
+                "--ae-type", "original",    // original, depthwise, transpose, depthwise
+                "--batch-size", "1",
+                "--gpu", "7",
+                "--dtype", "fp32"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
