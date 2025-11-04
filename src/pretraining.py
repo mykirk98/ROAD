@@ -9,7 +9,7 @@ import torch
 from torch.utils.data import DataLoader # 데이터 로딩 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
-from core.teacher import get_pdn_small, get_pdn_medium, get_pdn_small_depthwise, get_pdn_medium_depthwise
+from core.teacher import *
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
 from tools.constants import SEED, OUT_CHANNELS
@@ -319,6 +319,10 @@ def main():
         pdn = get_pdn_small_depthwise(out_channels=OUT_CHANNELS, padding=True)
     elif config.model_size == 'medium_depthwise':
         pdn = get_pdn_medium_depthwise(out_channels=OUT_CHANNELS, padding=True)
+    elif config.model_size == 'small_3x3':
+        pdn = get_pdn_small_3x3(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'medium_3x3':
+        pdn = get_pdn_medium_3x3(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 

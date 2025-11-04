@@ -132,3 +132,69 @@ def get_pdn_medium_depthwise(out_channels=384, padding=False):
     )
 
     return model
+
+def get_pdn_small_3x3(out_channels=384):    # receptive field가 33-> 19로 감소됨, #TODO: receptive field가 33으로 유지되는 모델 고려해보기
+    model = nn.Sequential(
+        # Input: (3, 256, 256)
+        
+        # Block 1: 3 → 64, output: (64, 128, 128)
+        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),  # downsample
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        
+        # Block 2: 64 → 128, output: (128, 64, 64)
+        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),  # downsample
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 128, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 3: 128 → 256
+        nn.Conv2d(128, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 4: 256 → 384
+        nn.Conv2d(256, out_channels, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+        # No ReLU here (for better matching teacher feature distribution)
+    )
+    return model
+
+def get_pdn_medium_3x3(out_channels=384):   # receptive field가 33-> 19로 감소됨, #TODO: receptive field가 33으로 유지되는 모델 고려해보기
+    model = nn.Sequential(
+        # Input: (3, 256, 256)
+
+        # Block 1: 3 → 64, downsample → (64, 128, 128)
+        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 2: 64 → 128, downsample → (128, 64, 64)
+        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 128, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 3: 128 → 256, (64×64 유지)
+        nn.Conv2d(128, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 4: 256 → 512, (64×64 유지)
+        nn.Conv2d(256, 512, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 512, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 5: 512 → out_channels (384)
+        nn.Conv2d(512, out_channels, kernel_size=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, kernel_size=1),
+        # 마지막 ReLU 생략 (distribution 유지 위해)
+    )
+    return model
