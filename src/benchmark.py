@@ -46,4 +46,4 @@ with torch.no_grad():
         result_on_cpu = result_map.cpu().numpy()
         timed = time() - start
         times.append(timed)
-print(np.mean(times[-1000:]))
+print(np.mean(times[-1000:]) * 1000)    # ms 단위 출력
