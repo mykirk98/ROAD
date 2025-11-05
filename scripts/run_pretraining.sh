@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # Defaults
-OUTPUT_FOLDER="output/pretraining/1/"
+OUTPUT_FOLDER="models"
 IMAGENET_TRAIN_PATH="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"
-MODEL_SIZE="small"
+MODEL_SIZE="medium_3x3_stride1"
 TRAIN_STEPS=60000
 BATCH_SIZE=16
-GPU="2"
+GPU="6"
 
 cd /home/gpuadmin/changseong/myEfficientAD
 
