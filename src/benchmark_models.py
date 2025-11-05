@@ -80,7 +80,7 @@ def summarize_times(times):
 def main():
     args = parse_args()
 
-    device, _ = setup_gpu_device(preferred_gpu=args.gpu, verbose=True)
+    device, _ = setup_gpu_device(preferred_gpu=args.gpu, verbose=False)
     use_cuda = is_cuda_device(device)
 
     # choose dtype
