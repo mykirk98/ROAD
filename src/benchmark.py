@@ -7,11 +7,15 @@ from tools.gpu_utils import setup_gpu_device, is_cuda_device
 
 
 # GPU 사용 가능 여부 확인
-gpu, _ = setup_gpu_device(preferred_gpu=6, verbose=False)
+gpu, _ = setup_gpu_device(preferred_gpu=5, verbose=False)
+
+strPDN = 'medium_3x3'   # small, medium, small_depthwise, medium_depthwise, small_3x3, medium_3x3, medium_3x3_rf33, medium_3x3_stride1
+strAE = 'transpose'     # original, 6upsample, transpose, depthwise
 
 # 모델 초기화 (EfficientAD의 3가지 핵심 네트워크)
-teacher, student, _ = set_PDN(model_size='medium', latency_test=True)
-autoencoder = set_AutoEncoder(ae_type='original', latency_test=True)
+teacher, student, _ = set_PDN(model_size=strPDN, latency_test=False)
+autoencoder = set_AutoEncoder(ae_type=strAE, latency_test=False)
+print(f"Model Size: {strPDN}\t\t| AutoEncoder Type: {strAE}")
 
 # 추론 모드로 설정 (배치 정규화, 드롭아웃 비활성화)
 autoencoder = autoencoder.eval()  # 추론 모드: Dropout, BatchNorm 고정
