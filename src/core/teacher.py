@@ -198,3 +198,86 @@ def get_pdn_medium_3x3(out_channels=384):   # receptive field가 33-> 19로 감�
         # 마지막 ReLU 생략 (distribution 유지 위해)
     )
     return model
+
+import torch.nn as nn
+
+def get_pdn_medium_3x3_rf33(out_channels=384):
+    model = nn.Sequential(
+        # Downsample 1 (256 → 128)
+        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Downsample 2 (128 → 64)
+        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(128, 128, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Deep stack to reach RF = 33
+        nn.Conv2d(128, 192, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(192, 192, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(192, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(256, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(256, 320, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(320, 320, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(320, 384, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        nn.Conv2d(384, 384, kernel_size=3, padding=1),
+        # Output: (384, 64, 64)
+    )
+    return model
+
+def get_pdn_medium_3x3_stride1(out_channels=384):
+    model = nn.Sequential(
+        # Input: (3, 256, 256)
+
+        # Block 1: 3 → 64
+        nn.Conv2d(3, 64, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.AvgPool2d(kernel_size=2, stride=2),  # Downsample → (64, 128, 128)
+
+        # Block 2: 64 → 128
+        nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 128, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.AvgPool2d(kernel_size=2, stride=2),  # Downsample → (128, 64, 64)
+
+        # Block 3: 128 → 256
+        nn.Conv2d(128, 256, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 4: 256 → 512
+        nn.Conv2d(256, 512, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 512, kernel_size=3, stride=1, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 5: 512 → 384 (out)
+        nn.Conv2d(512, out_channels, kernel_size=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, kernel_size=1),
+        # No ReLU at the end
+    )
+    return model

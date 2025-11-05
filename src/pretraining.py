@@ -323,6 +323,10 @@ def main():
         pdn = get_pdn_small_3x3(out_channels=OUT_CHANNELS)
     elif config.model_size == 'medium_3x3':
         pdn = get_pdn_medium_3x3(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'medium_3x3_rf33':
+        pdn = get_pdn_medium_3x3_rf33(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'medium_3x3_stride1':
+        pdn = get_pdn_medium_3x3_stride1(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 
