@@ -162,13 +162,13 @@ def main():
         validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
         desc='Final map normalization', device=device)
     # inference
-    auc = inference(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+    auc = test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
                     q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir,
                     desc='Final inference', device=device, transform=default_transform)
     print('Final image auc: {:.4f}'.format(auc))
 
 @torch.no_grad()
-def inference(dataset, T, S, AE, T_mean, T_std,
+def test(dataset, T, S, AE, T_mean, T_std,
               q_st_a, q_st_b, q_ae_a, q_ae_b, output_dir=None,
               desc='Running inference', device=None, transform=None):
     if transform is None:
