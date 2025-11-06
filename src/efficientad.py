@@ -129,7 +129,7 @@ def main():
         ae_output = autoencoder(image_ae)
         # Compute the normalized teacher output for image_ae
         with torch.no_grad():
-            teacher_output_ae = teacher(image_ae)   #TODO: teacher의 출력을 두 번 계산하지 않고 재사용하도록 수정 가능하지 않을까?
+            teacher_output_ae = teacher(image_ae)
             teacher_output_ae = (teacher_output_ae - teacher_mean) / teacher_std
         
         # Compute the student output for image_ae
