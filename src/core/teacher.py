@@ -236,11 +236,11 @@ def get_pdn_medium_3x3_rf33(out_channels=384):
         nn.Conv2d(320, 320, kernel_size=3, padding=1),
         nn.ReLU(inplace=True),
 
-        nn.Conv2d(320, 384, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+    nn.Conv2d(320, out_channels, kernel_size=3, padding=1),
+    nn.ReLU(inplace=True),
 
-        nn.Conv2d(384, 384, kernel_size=3, padding=1),
-        # Output: (384, 64, 64)
+    nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+    # Output: (out_channels, 64, 64)
     )
     return model
 
