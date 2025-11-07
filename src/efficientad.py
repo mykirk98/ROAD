@@ -193,7 +193,7 @@ def test(dataset, T, S, AE, T_mean, T_std,
         map_combined = combine_anomaly_maps(local_map, global_map, q_st_a, q_st_b, q_ae_a, q_ae_b)
 
         # resize to original image size
-        map_combined = torch.nn.functional.pad(map_combined, (4, 4, 4, 4))
+        # map_combined = torch.nn.functional.pad(map_combined, (4, 4, 4, 4))
         map_combined = torch.nn.functional.interpolate(map_combined,
                                                        size=(orig_height, orig_width),
                                                        mode='bilinear')
