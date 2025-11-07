@@ -1,0 +1,6 @@
+{
+    "exp_base_dir": "/home/gpuadmin/changseong/myEfficientAD/experiments",
+    "anomaly_maps_dirs": {
+        "AE-transpose": "medium_3x3_rf33/AE-transpose/MVTEC_LOCO_AD"
+    }
+}

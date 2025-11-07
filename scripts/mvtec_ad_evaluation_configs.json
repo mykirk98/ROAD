@@ -1,7 +1,0 @@
-{
-    "exp_base_dir": "/home/gpuadmin/changseong/myEfficientAD/experiments",
-    "anomaly_maps_dirs": {
-        "medium/AE-transpose/ImageNet-O/padding-on": "medium/AE-transpose/ImageNet-O/padding-on/MVTEC_AD",
-        "medium/AE-6upsample/ImageNet-O/padding-on": "medium/AE-6upsample/ImageNet-O/padding-on/MVTEC_AD"
-    }
-}
