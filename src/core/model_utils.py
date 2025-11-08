@@ -39,14 +39,6 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_medium(OUT_CHANNELS, padding=not(latency_test))
         student = get_pdn_medium(2 * OUT_CHANNELS, padding=not(latency_test))
         weights_path = 'models/teacher_medium.pth'
-    elif model_size == 'small_depthwise':
-        teacher = get_pdn_small_depthwise(OUT_CHANNELS, padding=not(latency_test))
-        student = get_pdn_small_depthwise(2 * OUT_CHANNELS, padding=not(latency_test))
-        weights_path = 'models/teacher_small_depthwise_state.pth'
-    elif model_size == 'medium_depthwise':
-        teacher = get_pdn_medium_depthwise(OUT_CHANNELS, padding=not(latency_test))
-        student = get_pdn_medium_depthwise(2 * OUT_CHANNELS, padding=not(latency_test))
-        weights_path = 'models/teacher_medium_depthwise_state.pth'
     elif model_size == 'small_3x3':
         teacher = get_pdn_small_3x3(OUT_CHANNELS)
         student = get_pdn_small_3x3(2 * OUT_CHANNELS)
@@ -75,8 +67,10 @@ def set_AutoEncoder(ae_type: str, latency_test: bool = False):
         autoencoder = get_autoencoder_transpose(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == '6upsample':
         autoencoder = get_autoencoder_6upsample(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == 'depthwise':
-        autoencoder = get_autoencoder_depthwise(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == 'pro4up':
+        autoencoder = get_autoencoder_pro4up(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == 'pro6up':
+        autoencoder = get_autoencoder_pro6up(OUT_CHANNELS, latency_test=latency_test)
     else:
         raise Exception(f"Unsupported ae_type: {ae_type}")
 
