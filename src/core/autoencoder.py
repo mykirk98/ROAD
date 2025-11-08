@@ -172,70 +172,106 @@ def get_autoencoder_6upsample(out_channels=384, latency_test=False):
 
     return model
 
-def depthwise_separable_conv(in_channels, out_channels, kernel_size, stride=1, padding=0):
+def get_autoencoder_pro4up(out_channels=384, latency_test=False):
     """
-    Depthwise Separable Convolution: Depthwise + Pointwise
-    """
-    return nn.Sequential(
-        nn.Conv2d(in_channels, in_channels, kernel_size, stride, padding, groups=in_channels),  # Depthwise
-        nn.Conv2d(in_channels, out_channels, kernel_size=1)  # Pointwise
-    )
-
-def get_autoencoder_depthwise(out_channels=384, latency_test=False):
-    """
-    Depthwise Separable Conv 적용된 오토인코더
+    Progressive 구조를 적용한 오토인코더
+    입력: 3 x 256 x 256
+    출력: 1 x 384 x 64 x 64
     """
     latency_critical = 56 if latency_test else 64
 
     model = nn.Sequential(
-        # ENCODER
-        depthwise_separable_conv(3, 32, kernel_size=4, stride=2, padding=1),
+        # ----------------- ENCODER ----------------- #
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 128x128
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(32, 32, kernel_size=4, stride=2, padding=1),
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),  # 64x64
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(32, 64, kernel_size=4, stride=2, padding=1),
+        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 32x32
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(64, 64, kernel_size=4, stride=2, padding=1),
+        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1),  # 16x16
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(64, 64, kernel_size=4, stride=2, padding=1),
+        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1),  # 8x8
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(64, 64, kernel_size=8),
+        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1),  # 4x4
+        nn.ReLU(inplace=True),
 
-        # DECODER
-        nn.Upsample(size=3, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        # ----------------- DECODER ----------------- #
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 8x8
+        nn.Conv2d(512, 256, kernel_size=3, stride=1, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=8, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 16x16
+        nn.Conv2d(256, 128, kernel_size=3, stride=1, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=15, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 32x32
+        nn.Conv2d(128, 64, kernel_size=3, stride=1, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=32, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 64x64
+        nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=63, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1),  # 최종 출력: 1 x 384 x 64 x 64
+    )
+
+    return model
+
+def get_autoencoder_pro6up(out_channels=384, latency_test=False):
+    """
+    Progressive 구조의 6계층 디코더 오토인코더
+    입력: 3 x 256 x 256
+    출력: 1 x 384 x 64 x 64
+    """
+
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ----------------- ENCODER ----------------- #
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),    # 128x128
+        nn.ReLU(inplace=True),
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),   # 64x64
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 32x32
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1), # 16x16
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1), # 8x8
+        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1), # 4x4
+        nn.ReLU(inplace=True),
+
+        # ----------------- DECODER (6 Upsample Blocks) ----------------- #
+        nn.Upsample(scale_factor=1.5, mode='bilinear', align_corners=False),  # 6x6
+        nn.Conv2d(512, 512, kernel_size=3, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=127, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=4, padding=2),
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 12x12
+        nn.Conv2d(512, 256, kernel_size=3, padding=1),
         nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
-        nn.Upsample(size=latency_critical, mode='bilinear'),
-        depthwise_separable_conv(64, 64, kernel_size=3, padding=1),
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 24x24
+        nn.Conv2d(256, 128, kernel_size=3, padding=1),
         nn.ReLU(inplace=True),
-        depthwise_separable_conv(64, out_channels, kernel_size=3, padding=1)
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 48x48
+        nn.Conv2d(128, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=latency_critical, mode='bilinear', align_corners=False),  # 64x64
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1),  # 최종 출력: (B, 384, 64, 64)
     )
 
     return model
