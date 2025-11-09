@@ -44,17 +44,13 @@ def set_PDN(model_size: str, latency_test: bool = False):
         student = get_pdn_small_3x3(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_small_3x3.pth'
     elif model_size == 'medium_3x3':
-        teacher = get_pdn_medium_3x3(OUT_CHANNELS)
-        student = get_pdn_medium_3x3(2 * OUT_CHANNELS)
+        teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_medium_3x3.pth'
     elif model_size == 'medium_3x3_rf33':
-        teacher = get_pdn_medium_3x3_rf33(OUT_CHANNELS)
-        student = get_pdn_medium_3x3_rf33(2 * OUT_CHANNELS)
+        teacher = get_pdn_full_conv3x3_rf99(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf99(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_medium_3x3_rf33.pth'
-    elif model_size == 'medium_3x3_stride1':
-        teacher = get_pdn_medium_3x3_stride1(OUT_CHANNELS)
-        student = get_pdn_medium_3x3_stride1(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_medium_3x3_stride1.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     
@@ -71,6 +67,12 @@ def set_AutoEncoder(ae_type: str, latency_test: bool = False):
         autoencoder = get_autoencoder_pro4up(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == 'pro6up':
         autoencoder = get_autoencoder_pro6up(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '7to7':
+        autoencoder = get_autoencoder_7to7(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '6to6':
+        autoencoder = get_autoencoder_6to6(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '7to8':
+        autoencoder = get_autoencoder_7to8(OUT_CHANNELS, latency_test=latency_test)
     else:
         raise Exception(f"Unsupported ae_type: {ae_type}")
 
