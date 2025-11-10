@@ -43,11 +43,11 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_small_3x3(OUT_CHANNELS)
         student = get_pdn_small_3x3(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_small_3x3.pth'
-    elif model_size == 'medium_3x3':
+    elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_medium_3x3.pth'
-    elif model_size == 'medium_3x3_rf33':
+    elif model_size == 'conv3x3_rf99':
         teacher = get_pdn_full_conv3x3_rf99(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf99(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_medium_3x3_rf33.pth'
@@ -61,8 +61,12 @@ def set_AutoEncoder(ae_type: str, latency_test: bool = False):
         autoencoder = get_autoencoder(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == 'transpose':
         autoencoder = get_autoencoder_transpose(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == '6upsample':
-        autoencoder = get_autoencoder_6upsample(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '6down6up':
+        autoencoder = get_autoencoder_6down6up(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '6down6up_nearest':
+        autoencoder = get_autoencoder_6down6up_nearest(OUT_CHANNELS, latency_test=latency_test)
+    elif ae_type == '7down6up':
+        autoencoder = get_autoencoder_7down6up(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == 'pro4up':
         autoencoder = get_autoencoder_pro4up(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == 'pro6up':

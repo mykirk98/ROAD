@@ -2,7 +2,7 @@ from torch import nn
 
 
 
-def get_autoencoder(out_channels=384, latency_test=False):
+def get_autoencoder(out_channels=384, latency_test=False):  # 6 downsample + 7 upsample
     """
     오토인코더 모델 정의
     
@@ -75,7 +75,7 @@ def get_autoencoder(out_channels=384, latency_test=False):
     return model
 
 
-def get_autoencoder_transpose(out_channels=384, latency_test=False):
+def get_autoencoder_transpose(out_channels=384, latency_test=False):    # 6downsample + 6upsample transpose
     """
     오토인코더 모델 (Bilinear Upsample 제거 버전)
     - nn.Upsample → nn.ConvTranspose2d 로 대체
@@ -113,47 +113,128 @@ def get_autoencoder_transpose(out_channels=384, latency_test=False):
     return model
 
 
-def get_autoencoder_6upsample(out_channels=384, latency_test=False):
+def get_autoencoder_6down6up(out_channels=384, latency_test=False):   # 6downsample + 6upsample
     latency_critical = 56 if latency_test else 64
 
     model = nn.Sequential(
         # ----- ENCODER -----
-        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 64 -> 32
-        nn.ReLU(inplace=True),
-        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), # 32 -> 16
-        nn.ReLU(inplace=True),
-        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), # 16 -> 8
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), # 8 -> 4
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), # 4 -> 2
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, kernel_size=2),                      # 2 -> 1
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),  # 256 -> 128
+        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 128 -> 64
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 64 -> 32
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 32 -> 16
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 16 -> 8
+        nn.Conv2d(64, 64, kernel_size=8), # 8 -> 1
 
         # ----- DECODER (2x 업샘플 반복, 총 6단계) -----
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 1 -> 2
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 2 -> 4
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 4 -> 8
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 8 -> 16
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 16 -> 32
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Upsample(size=latency_critical, mode='bilinear', align_corners=False),  # 32 -> 64
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Conv2d(64, out_channels, kernel_size=3, padding=1)  # Final output
+    )
+
+    return model
+
+def get_autoencoder_6down6up_nearest(out_channels=384, latency_test=False):   # 6downsample + 6upsample
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ----- ENCODER -----
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),  # 256 -> 128
+        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 128 -> 64
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 64 -> 32
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 32 -> 16
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 16 -> 8
+        nn.Conv2d(64, 64, kernel_size=8), # 8 -> 1
+
+        # ----- DECODER (2x 업샘플 반복, 총 6단계) -----
+        nn.Upsample(scale_factor=2, mode='nearest'),  # 1 -> 2
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='nearest'),  # 2 -> 4
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='nearest'),  # 4 -> 8
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='nearest'),  # 8 -> 16
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='nearest'),  # 16 -> 32
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=latency_critical, mode='nearest'),  # 32 -> 64
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Conv2d(64, out_channels, kernel_size=3, padding=1)  # Final output
+    )
+
+    return model
+
+def get_autoencoder_7down6up(out_channels=384, latency_test=False):
+    latency_critical = 56 if latency_test else 64
+
+    model = nn.Sequential(
+        # ----- ENCODER -----
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),  # 256 -> 128
+        nn.Conv2d(32, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 128 -> 64
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 64 -> 32
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 32 -> 16
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 16 -> 8
+        nn.Conv2d(64, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 8 -> 4
+        nn.Conv2d(64, 64, kernel_size=4),                                             # 4 -> 1
+        
+
+        # ----- DECODER (2x 업샘플 반복, 총 6단계) -----
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 1 -> 2
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 2 -> 4
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 4 -> 8
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 8 -> 16
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 16 -> 32
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
+
+        nn.Upsample(size=latency_critical, mode='bilinear', align_corners=False),  # 32 -> 64
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
+        nn.Dropout(0.2),
 
         nn.Conv2d(64, out_channels, kernel_size=3, padding=1)  # Final output
     )
@@ -170,38 +251,28 @@ def get_autoencoder_pro4up(out_channels=384, latency_test=False):
 
     model = nn.Sequential(
         # ----------------- ENCODER ----------------- #
-        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),  # 128x128
-        nn.ReLU(inplace=True),
-        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),  # 64x64
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 32x32
-        nn.ReLU(inplace=True),
-        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1),  # 16x16
-        nn.ReLU(inplace=True),
-        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1),  # 8x8
-        nn.ReLU(inplace=True),
-        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1),  # 4x4
-        nn.ReLU(inplace=True),
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),    # 128x128
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),   # 64x64
+        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),  # 32x32
+        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 16x16
+        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 8x8
+        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 4x4
 
         # ----------------- DECODER ----------------- #
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 8x8
-        nn.Conv2d(512, 256, kernel_size=3, stride=1, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 256, kernel_size=3, stride=1, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 16x16
-        nn.Conv2d(256, 128, kernel_size=3, stride=1, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 128, kernel_size=3, stride=1, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 32x32
-        nn.Conv2d(128, 64, kernel_size=3, stride=1, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 64, kernel_size=3, stride=1, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 64x64
-        nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, stride=1, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1),  # 최종 출력: 1 x 384 x 64 x 64
@@ -220,43 +291,32 @@ def get_autoencoder_pro6up(out_channels=384, latency_test=False):
 
     model = nn.Sequential(
         # ----------------- ENCODER ----------------- #
-        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),    # 128x128
-        nn.ReLU(inplace=True),
-        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),   # 64x64
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1),  # 32x32
-        nn.ReLU(inplace=True),
-        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1), # 16x16
-        nn.ReLU(inplace=True),
-        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1), # 8x8
-        nn.ReLU(inplace=True),
-        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1), # 4x4
-        nn.ReLU(inplace=True),
+        nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),    # 128x128
+        nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),   # 64x64
+        nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True),  # 32x32
+        nn.Conv2d(128, 256, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 16x16
+        nn.Conv2d(256, 512, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 8x8
+        nn.Conv2d(512, 512, kernel_size=4, stride=2, padding=1), nn.ReLU(inplace=True), # 4x4
 
         # ----------------- DECODER (6 Upsample Blocks) ----------------- #
         nn.Upsample(scale_factor=1.5, mode='bilinear', align_corners=False),  # 6x6
-        nn.Conv2d(512, 512, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 512, kernel_size=3, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 12x12
-        nn.Conv2d(512, 256, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(512, 256, kernel_size=3, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 24x24
-        nn.Conv2d(256, 128, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 128, kernel_size=3, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(scale_factor=2, mode='bilinear', align_corners=False),  # 48x48
-        nn.Conv2d(128, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Upsample(size=latency_critical, mode='bilinear', align_corners=False),  # 64x64
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1), nn.ReLU(inplace=True),
         nn.Dropout(0.2),
 
         nn.Conv2d(64, out_channels, kernel_size=3, stride=1, padding=1),  # 최종 출력: (B, 384, 64, 64)
