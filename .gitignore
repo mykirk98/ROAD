@@ -6,3 +6,5 @@ README.md
 *LICENSE*
 logs*
 pretrained_models
+tmp
+heatmaps

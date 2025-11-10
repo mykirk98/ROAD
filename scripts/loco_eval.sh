@@ -21,10 +21,10 @@ PRINT_METRICS="True"
 
 # mvtec_loco_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
 # 기본값
-CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/loco_eval_configs.json"
+CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/loco_eval.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD"
 # OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD"
-OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD/medium_3x3_rf33"
+OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_LOCO_AD/medium"
 METRIC_TYPE="classification"  # "localization" 또는 "classification"
 DRY_RUN="False"
 
