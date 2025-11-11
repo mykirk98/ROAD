@@ -43,14 +43,22 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_small_3x3(OUT_CHANNELS)
         student = get_pdn_small_3x3(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_small_3x3.pth'
+    elif model_size == 'conv3x3_rf27':
+        teacher = get_pdn_full_conv3x3_rf27(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf27(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf27.pth'
+    elif model_size == 'conv3x3_rf35':
+        teacher = get_pdn_full_conv3x3_rf35(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf35(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf35.pth'
     elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_medium_3x3.pth'
-    elif model_size == 'conv3x3_rf99':
-        teacher = get_pdn_full_conv3x3_rf99(OUT_CHANNELS)
-        student = get_pdn_full_conv3x3_rf99(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_medium_3x3_rf33.pth'
+        weights_path = 'models/teacher_conv3x3_rf51.pth'
+    elif model_size == 'conv3x3_rf83':
+        teacher = get_pdn_full_conv3x3_rf83(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf83(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf83.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     

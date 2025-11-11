@@ -90,6 +90,73 @@ def get_pdn_small_3x3(out_channels=384):    # receptive field
     )
     return model
 
+def get_pdn_full_conv3x3_rf27(out_channels=384):  # receptive field ≈ 27
+    model = nn.Sequential(
+        # Input: (3, 256, 256)
+
+        # Block 1: 3 → 64, downsample → (64, 128, 128)
+        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),  # 유지
+        nn.ReLU(inplace=True),
+
+        # Block 2: 64 → 128, downsample → (128, 64, 64)
+        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 128, kernel_size=1),  # 3x3 → 1x1 변경 → RF 성장 억제
+        nn.ReLU(inplace=True),
+
+        # Block 3: 128 → 256, 유지 (64×64)
+        nn.Conv2d(128, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=1),  # 3x3 → 1x1 변경
+        nn.ReLU(inplace=True),
+
+        # Block 4: 256 → 512, 유지 (64×64)
+        nn.Conv2d(256, 512, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 5: 512 → out_channels (384)
+        nn.Conv2d(512, out_channels, kernel_size=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, kernel_size=1),
+    )
+    return model
+
+def get_pdn_full_conv3x3_rf35(out_channels=384):  # receptive field ≈ 35
+    model = nn.Sequential(
+        # Input: (3, 256, 256)
+
+        # Block 1: 3 → 64, downsample → (64, 128, 128)
+        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(64, 64, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 2: 64 → 128, downsample → (128, 64, 64)
+        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(128, 128, kernel_size=3, padding=1),  # ← 1x1 → 3x3 변경 (RF 증가)
+        nn.ReLU(inplace=True),
+
+        # Block 3: 128 → 256, 유지 (64×64)
+        nn.Conv2d(128, 256, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(256, 256, kernel_size=1),  # 3x3 하나만 유지
+        nn.ReLU(inplace=True),
+
+        # Block 4: 256 → 512, 유지 (64×64)
+        nn.Conv2d(256, 512, kernel_size=3, padding=1),
+        nn.ReLU(inplace=True),
+
+        # Block 5: 512 → out_channels (384)
+        nn.Conv2d(512, out_channels, kernel_size=1),
+        nn.ReLU(inplace=True),
+        nn.Conv2d(out_channels, out_channels, kernel_size=1),
+    )
+    
+    return model
+
 def get_pdn_full_conv3x3_rf51(out_channels=384):   # receptive field : 51
     model = nn.Sequential(
         # Input: (3, 256, 256)
@@ -126,9 +193,7 @@ def get_pdn_full_conv3x3_rf51(out_channels=384):   # receptive field : 51
     )
     return model
 
-import torch.nn as nn
-
-def get_pdn_full_conv3x3_rf99(out_channels=384):  # receptive field : 99
+def get_pdn_full_conv3x3_rf83(out_channels=384):  # receptive field : 99
     model = nn.Sequential(
         # Downsample 1 (256 → 128)
         nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),

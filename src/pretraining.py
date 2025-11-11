@@ -317,10 +317,14 @@ def main():
         pdn = get_pdn_medium(out_channels=OUT_CHANNELS, padding=True)
     elif config.model_size == 'small_3x3':
         pdn = get_pdn_small_3x3(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'medium_3x3':
+    elif config.model_size == 'conv3x3_rf27':
+        pdn = get_pdn_full_conv3x3_rf27(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'conv3x3_rf35':
+        pdn = get_pdn_full_conv3x3_rf35(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'conv3x3_rf51':
         pdn = get_pdn_full_conv3x3_rf51(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'medium_3x3_rf33':
-        pdn = get_pdn_full_conv3x3_rf99(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'conv3x3_rf83':
+        pdn = get_pdn_full_conv3x3_rf83(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 
