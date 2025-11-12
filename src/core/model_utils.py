@@ -51,6 +51,10 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_full_conv3x3_rf35(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf35(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_conv3x3_rf35.pth'
+    elif model_size == 'conv3x3_rf43':
+        teacher = get_pdn_full_conv3x3_rf43(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf43(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf43.pth'
     elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
