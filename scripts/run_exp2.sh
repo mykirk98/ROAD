@@ -21,12 +21,13 @@ fi
 conda activate efficientad || true
 
 # User-configurable variables
-GPUS=(3 5 6)               # default GPU list; change as needed or pass via env
-MODEL_SIZE="small"  # 'small' or 'medium'
-EXP_ID="small/AE-6upsample/ImageNet-O/padding-on"
-AUTOENCODER="6upsample"  # 'original', 'transpose', '6upsample'
-# IMAGENET="none"
-IMAGENET="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"   # path to ImageNet train images
+GPUS=(5)               # default GPU list; change as needed or pass via env
+MODEL_SIZE="conv3x3_rf51"      # 'small', 'medium', 'small_3x3', 'conv3x3_rf51', 'conv3x3_rf83'
+EXP_ID="conv3x3_rf51/AE-original-ImageNetX"
+AUTOENCODER="original"  # 'original', '6upsample', 'transpose', 'depthwise'
+# IMAGENET="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"   # path to ImageNet train images
+IMAGENET="none"
+
 TRAIN_STEPS=70000
 DRY_RUN="False"            # set to True to only print commands
 
@@ -37,8 +38,7 @@ mkdir -p "$LOG_DIR"
 MVTEC_AD_CLASSES=(bottle cable capsule carpet grid hazelnut leather metal_nut pill screw tile toothbrush transistor wood zipper)
 
 # MVTEC_LOCO_AD 5 classes
-# MVTEC_LOCO_AD_CLASSES=(breakfast_box juice_bottle pushpins screw_bag splicing_connectors)
-MVTEC_LOCO_AD_CLASSES=(pushpins screw_bag splicing_connectors)
+MVTEC_LOCO_AD_CLASSES=(breakfast_box juice_bottle pushpins screw_bag splicing_connectors)
 
 run_dataset_classes() {
   local dataset="$1"
@@ -116,7 +116,7 @@ run_dataset_classes() {
 echo "=== START: Sequential experiments $(date) ==="
 
 # 1) run MVTEC_AD (use dataset identifier exactly as efficientad expects)
-# run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
+run_dataset_classes "MVTEC_AD" MVTEC_AD_CLASSES
 
 # 2) run MVTEC_LOCO_AD
 run_dataset_classes "MVTEC_LOCO_AD" MVTEC_LOCO_AD_CLASSES
