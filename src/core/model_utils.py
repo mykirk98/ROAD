@@ -58,11 +58,15 @@ def set_PDN(model_size: str, latency_test: bool = False):
     elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf51.pth'
-    elif model_size == 'conv3x3_rf83':
-        teacher = get_pdn_full_conv3x3_rf83(OUT_CHANNELS)
-        student = get_pdn_full_conv3x3_rf83(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf83.pth'
+        weights_path = 'models/teacher_conv3x3_rf51_384.pth'
+    elif model_size == 'conv3x3_rf51_F256':
+        teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf51_256.pth'
+    elif model_size == 'conv3x3_rf51_optimized256':
+        teacher = get_pdn_full_conv3x3_rf51_optimized256(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf51_optimized256(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf51_optimized256.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     
@@ -75,20 +79,8 @@ def set_AutoEncoder(ae_type: str, latency_test: bool = False):
         autoencoder = get_autoencoder_transpose(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == '6down6up':
         autoencoder = get_autoencoder_6down6up(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == '6down6up_nearest':
-        autoencoder = get_autoencoder_6down6up_nearest(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == '7down6up':
-        autoencoder = get_autoencoder_7down6up(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == 'pro4up':
-        autoencoder = get_autoencoder_pro4up(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == 'pro6up':
-        autoencoder = get_autoencoder_pro6up(OUT_CHANNELS, latency_test=latency_test)
     elif ae_type == '7to7':
-        autoencoder = get_autoencoder_7to7(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == '6to6':
-        autoencoder = get_autoencoder_6to6(OUT_CHANNELS, latency_test=latency_test)
-    elif ae_type == '7to8':
-        autoencoder = get_autoencoder_7to8(OUT_CHANNELS, latency_test=latency_test)
+        autoencoder = get_autoencoder_7down7up(OUT_CHANNELS, latency_test=latency_test)
     else:
         raise Exception(f"Unsupported ae_type: {ae_type}")
 
