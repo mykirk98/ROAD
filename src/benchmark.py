@@ -3,14 +3,14 @@ import numpy as np
 import torch.cuda
 from core.model_utils import set_PDN, set_AutoEncoder
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
-
+from tools.constants import OUT_CHANNELS
 
 
 # GPU 사용 가능 여부 확인
 gpu, _ = setup_gpu_device(preferred_gpu=5, verbose=False)
 
-strPDN = 'medium_3x3'   # small, medium, small_depthwise, medium_depthwise, small_3x3, medium_3x3, medium_3x3_rf33, medium_3x3_stride1
-strAE = 'transpose'     # original, 6upsample, transpose, depthwise
+strPDN = 'conv3x3_rf51_F256'   # small, medium, small_depthwise, medium_depthwise, small_3x3, medium_3x3, medium_3x3_rf33
+strAE = 'original'     # original, 6upsample, transpose, depthwise
 
 # 모델 초기화 (EfficientAD의 3가지 핵심 네트워크)
 teacher, student, _ = set_PDN(model_size=strPDN, latency_test=False)
@@ -41,9 +41,9 @@ with torch.no_grad():
         t = teacher(image)
         s = student(image)
 
-        st_map = torch.mean((t - s[:, :384]) ** 2, dim=1)
+        st_map = torch.mean((t - s[:, :OUT_CHANNELS]) ** 2, dim=1)
         ae = autoencoder(image)
-        ae_map = torch.mean((ae - s[:, 384:]) ** 2, dim=1)
+        ae_map = torch.mean((ae - s[:, OUT_CHANNELS:]) ** 2, dim=1)
         st_map = st_map * quant_mult + quant_add
         ae_map = ae_map * quant_mult + quant_add
         result_map = st_map + ae_map
