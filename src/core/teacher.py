@@ -196,39 +196,3 @@ def get_pdn_full_conv3x3_rf51(out_channels=384):   # receptive field : 51
         # 마지막 ReLU 생략 (distribution 유지 위해)
     )
     return model
-
-def get_pdn_full_conv3x3_rf51_optimized256(out_channels=384):   # receptive field : 51
-    model = nn.Sequential(
-        # Input: (3, 256, 256)
-
-        # Block 1: 3 → 64, downsample → (64, 128, 128)
-        nn.Conv2d(3, 64, kernel_size=3, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        nn.Conv2d(64, 64, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # Block 2: 64 → 128, downsample → (128, 64, 64)
-        nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
-        nn.ReLU(inplace=True),
-        nn.Conv2d(128, 128, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # Block 3: 128 → 256, (64×64 유지)
-        nn.Conv2d(128, 128, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-        nn.Conv2d(128, 256, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # Block 4: 256 → 512, (64×64 유지)
-        nn.Conv2d(256, 256, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-        nn.Conv2d(256, 256, kernel_size=3, padding=1),
-        nn.ReLU(inplace=True),
-
-        # Block 5: 512 → out_channels (384)
-        nn.Conv2d(256, out_channels, kernel_size=1),
-        nn.ReLU(inplace=True),
-        nn.Conv2d(out_channels, out_channels, kernel_size=1),
-        # 마지막 ReLU 생략 (distribution 유지 위해)
-    )
-    return model

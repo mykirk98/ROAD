@@ -39,6 +39,10 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_medium(OUT_CHANNELS, padding=not(latency_test))
         student = get_pdn_medium(2 * OUT_CHANNELS, padding=not(latency_test))
         weights_path = 'models/teacher_medium.pth'
+    elif model_size == 'medium_F256':
+        teacher = get_pdn_medium(OUT_CHANNELS, padding=not(latency_test))
+        student = get_pdn_medium(2 * OUT_CHANNELS, padding=not(latency_test))
+        weights_path = 'models/teacher_medium_F256.pth'
     elif model_size == 'conv3x3_rf27':
         teacher = get_pdn_full_conv3x3_rf27(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf27(2 * OUT_CHANNELS)
@@ -50,7 +54,11 @@ def set_PDN(model_size: str, latency_test: bool = False):
     elif model_size == 'conv3x3_rf43':
         teacher = get_pdn_full_conv3x3_rf43(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf43(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf43.pth'
+        weights_path = 'models/teacher_conv3x3_rf43_384.pth'
+    elif model_size == 'conv3x3_rf43_F256':
+        teacher = get_pdn_full_conv3x3_rf43(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf43(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf43_256.pth'
     elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
@@ -59,10 +67,6 @@ def set_PDN(model_size: str, latency_test: bool = False):
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_conv3x3_rf51_256.pth'
-    elif model_size == 'conv3x3_rf51_optimized256':
-        teacher = get_pdn_full_conv3x3_rf51_optimized256(OUT_CHANNELS)
-        student = get_pdn_full_conv3x3_rf51_optimized256(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf51_optimized256.pth'
     else:
         raise Exception(f"Unsupported model_size: {model_size}")
     
