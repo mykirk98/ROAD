@@ -323,6 +323,8 @@ def main():
         pdn = get_pdn_full_conv3x3_rf43(out_channels=OUT_CHANNELS)
     elif config.model_size == 'conv3x3_rf51':
         pdn = get_pdn_full_conv3x3_rf51(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'conv3x3_rf59':
+        pdn = get_pdn_full_conv3x3_rf59(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 
