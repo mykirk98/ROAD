@@ -21,10 +21,10 @@ fi
 conda activate efficientad || true 
 
 # User-configurable variables
-GPUS=(3 5)               # default GPU list; change as needed or pass via env
-MODEL_SIZE="conv3x3_rf43"      # 'small', 'medium', 'small_3x3', 'conv3x3_rf51', 'conv3x3_rf83'
-EXP_ID="conv3x3_rf43/AE-transpose"
-AUTOENCODER="transpose"  # 'original', '6upsample', 'transpose', 'depthwise'
+GPUS=(1 6 7)               # default GPU list; change as needed or pass via env
+MODEL_SIZE="conv3x3_rf43_F256"      # 'small', 'medium', 'small_3x3', 'conv3x3_rf51', 'conv3x3_rf51_512_F256', 'conv3x3_rf51_256_F256'
+EXP_ID="conv3x3_rf43_F256/AE-6down6up"
+AUTOENCODER="6down6up"  # 'original', '6down6up', 'transpose'
 IMAGENET="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"   # path to ImageNet train images
 TRAIN_STEPS=70000
 DRY_RUN="False"            # set to True to only print commands

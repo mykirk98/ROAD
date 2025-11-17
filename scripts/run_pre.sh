@@ -4,7 +4,7 @@ set -euo pipefail
 # Defaults
 OUTPUT_FOLDER="models"
 IMAGENET_TRAIN_PATH="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"
-MODEL_SIZE="medium_3x3_stride1"
+MODEL_SIZE="conv3x3_rf59"
 TRAIN_STEPS=60000
 BATCH_SIZE=16
 GPU="6"

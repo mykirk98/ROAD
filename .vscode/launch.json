@@ -22,13 +22,13 @@
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
                 "--dataset", "MVTEC_AD",
-                "--cls", "cable",
+                "--cls", "bottle",
                 "--exp_id", "tmp",
                 "--model_size", "small",
-                "--ae_type", "original",
+                "--ae_type", "latent128",
                 "--imagenet_train_path", "/data/Datasets/ILSVRC2012/ILSVRC2012_img_train",
-                "--train_steps", "1000",
-                "--gpu", "2"
+                "--train_steps", "200",
+                "--gpu", "7"
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
@@ -56,11 +56,11 @@
             "program": "${workspaceFolder}/src/benchmark_models.py",
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
-                "--model-size", "small_3x3",
+                "--model-size", "small",
                 "--ae_type", "original",
                 "--reps", "10000",
                 "--warmup", "1000",
-                "--gpu", "7",
+                "--gpu", "0",
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
@@ -73,10 +73,10 @@
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
                 "--model", "autoencoder",   // teacher, student, autoencoder, all
-                "--model-size", "small",   // small, medium, small_3x3, medium_3x3, small_depthwise, medium_depthwise
-                "--ae-type", "original",    // original, depthwise, transpose, depthwise
+                "--model-size", "conv3x3_rf51_F256",   // small, medium, small_3x3, conv3x3_rf51, conv3x3_rf99
+                "--ae-type", "6down6up2",    // original, 6upsample, transpose
                 "--batch-size", "1",
-                "--gpu", "7",
+                "--gpu", "1",
                 "--dtype", "fp32"
             ],
             "console": "integratedTerminal",
