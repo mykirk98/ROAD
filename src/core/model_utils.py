@@ -46,19 +46,51 @@ def set_PDN(model_size: str, latency_test: bool = False):
     elif model_size == 'conv3x3_rf27':
         teacher = get_pdn_full_conv3x3_rf27(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf27(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf27.pth'
+        weights_path = 'models/teacher_conv3x3_rf27_384.pth'
+    elif model_size == 'conv3x3_rf31':
+        teacher = get_pdn_full_conv3x3_rf31(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf31(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf31_384.pth'
     elif model_size == 'conv3x3_rf35':
         teacher = get_pdn_full_conv3x3_rf35(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf35(2 * OUT_CHANNELS)
-        weights_path = 'models/teacher_conv3x3_rf35.pth'
+        weights_path = 'models/teacher_conv3x3_rf35_384.pth'
+    elif model_size == 'conv3x3_rf39':
+        teacher = get_pdn_full_conv3x3_rf39(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf39(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf39_384.pth'
+    elif model_size == 'conv3x3_rf31_F256':
+        teacher = get_pdn_full_conv3x3_rf31(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf31(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf31_256.pth'
+    elif model_size == 'conv3x3_rf35_F256':
+        teacher = get_pdn_full_conv3x3_rf35(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf35(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf35_256.pth'
+    elif model_size == 'conv3x3_rf39_F256':
+        teacher = get_pdn_full_conv3x3_rf39(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf39(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf39_256.pth'
     elif model_size == 'conv3x3_rf43':
         teacher = get_pdn_full_conv3x3_rf43(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf43(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_conv3x3_rf43_384.pth'
+    elif model_size == 'conv3x3_rf43_2':
+        teacher = get_pdn_full_conv3x3_rf43_2(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf43_2(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf43_2_384.pth'
+    elif model_size == 'conv3x3_rf39_F256':
+        teacher = get_pdn_full_conv3x3_rf39(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf39(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf39_256.pth'
     elif model_size == 'conv3x3_rf43_F256':
         teacher = get_pdn_full_conv3x3_rf43(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf43(2 * OUT_CHANNELS)
         weights_path = 'models/teacher_conv3x3_rf43_256.pth'
+    elif model_size == 'conv3x3_rf43_2_F256':
+        teacher = get_pdn_full_conv3x3_rf43_2(OUT_CHANNELS)
+        student = get_pdn_full_conv3x3_rf43_2(2 * OUT_CHANNELS)
+        weights_path = 'models/teacher_conv3x3_rf43_2_256.pth'
     elif model_size == 'conv3x3_rf51':
         teacher = get_pdn_full_conv3x3_rf51(OUT_CHANNELS)
         student = get_pdn_full_conv3x3_rf51(2 * OUT_CHANNELS)
