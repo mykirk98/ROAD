@@ -98,7 +98,7 @@ def plot_metric_vs_latency(df, ae, channels, metric, pdn_order=None, show_labels
     plt.show()
     return group, group_plot
 
-def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_order=None, show_labels=False, save_path=None, baseline_style='--', baseline_for_latency=True):
+def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_order=None, show_labels=False, label_fontsize=10, save_path=None, baseline_style='--', baseline_for_latency=True, show_legend_title=True):
     """
     PDN-S (ae='original', channels=384)를 항상 baseline으로 사용하는 버전입니다.
     - baseline_pdn 인자는 사용하지 않습니다.
@@ -201,18 +201,34 @@ def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_o
         pass
     ax1.grid(True, axis='y', linestyle='--', alpha=0.5)
 
-    # legend 합치기
+    # legend 합치기 또는 baseline 값을 y축 옆에 표시
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines1+lines2, labels1+labels2, loc='upper left')
+    if show_legend_title:
+        ax1.legend(lines1+lines2, labels1+labels2, loc='upper left')
+    else:
+        # legend/title 비활성화 시, baseline 값이 있으면 점선의 왼쪽 끝(첫 x 위치) 근처에 표시
+        if baseline_exists:
+            try:
+                # x 좌표(첫번째 플롯 위치)
+                x_pos = x[0] if len(x) > 0 else 0
+                # 작은 오프셋을 줘서 마커와 겹치지 않게 함 (data 단위)
+                offset = 0.1
+                ax1.text(x_pos + offset, baseline_vals['metric'], f"{baseline_vals['metric']:.2f}",
+                         transform=ax1.transData, va='center', ha='left', color=metric_color, fontsize=label_fontsize, backgroundcolor='white')
+                ax2.text(x_pos + offset, baseline_vals['latency'], f"{baseline_vals['latency']:.3f}",
+                         transform=ax2.transData, va='center', ha='left', color=latency_color, fontsize=label_fontsize, backgroundcolor='white')
+            except Exception:
+                pass
 
     # 값 라벨 표시 옵션 (실제 값)
     if show_labels:
         for i, (idx, row) in enumerate(group_plot.iterrows()):
-            ax1.text(i, row[metric], f"{row[metric]:.2f}", fontsize=8, ha='left', va='bottom', color=metric_color)
-            ax2.text(i, row['latency'], f"{row['latency']:.3f}", fontsize=8, ha='right', va='bottom', color=latency_color)
+            ax1.text(i, row[metric], f"{row[metric]:.2f}", fontsize=label_fontsize, ha='left', va='bottom', color=metric_color)
+            ax2.text(i, row['latency'], f"{row['latency']:.3f}", fontsize=label_fontsize, ha='right', va='bottom', color=latency_color)
 
-    plt.title(f"PDNs (ae={ae} & channels={channels})  &  {metric} vs latency — baseline: PDN-S (original, 384)")
+    if show_legend_title:
+        plt.title(f"PDNs (ae={ae} & channels={channels})  &  {metric} vs latency — baseline: PDN-S (original, 384)")
     plt.tight_layout()
     if save_path:
         fig.savefig(save_path, dpi=200)
