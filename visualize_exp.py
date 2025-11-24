@@ -15,6 +15,10 @@ DEFAULT_METRIC_COLORS = {
     'latency': 'tab:red'
 }
 
+# y-axis label font sizes (module-level constants; not exposed as function parameters)
+Y_AXIS_LABEL_FONTSIZE = 14
+Y_AXIS_TICK_FONTSIZE = 10
+
 
 def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=True, label_fontsize=10, show_legend=False, show_title=False, show_baseline_labels=True):
     """
@@ -127,12 +131,12 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
 
     # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시
     # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
-    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', color=left_color, fontsize=label_fontsize, rotation=90)
+    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', color=left_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
     # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시
-    ax2.text(1.08, 0.5, right_metric if right_metric != 'latency' else 'latency', transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=label_fontsize, rotation=90)
+    ax2.text(1.08, 0.5, right_metric if right_metric != 'latency' else 'latency', transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
 
-    ax1.tick_params(axis='y', colors=left_color)
-    ax2.tick_params(axis='y', colors=right_color)
+    ax1.tick_params(axis='y', colors=left_color, labelsize=Y_AXIS_TICK_FONTSIZE)
+    ax2.tick_params(axis='y', colors=right_color, labelsize=Y_AXIS_TICK_FONTSIZE)
     try:
         ax1.spines['left'].set_color(left_color)
         ax2.spines['right'].set_color(right_color)
