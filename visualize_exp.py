@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 
-def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=False, label_fontsize=10, show_legend=True, show_title=True):
+def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=False, label_fontsize=10, show_legend=True, show_title=False, show_baseline_labels=True):
     """
     왼쪽/오른쪽에 각각 하나의 metric만 표시하는 단순화된 버전.
     - 인자: `df, ae, ch, left_metric, right_metric, show_labels, label_fontsize, show_legned, show_title`
@@ -123,47 +123,41 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
         pass
     ax1.grid(True, axis='y', linestyle='--', alpha=0.5)
 
-    # legend or baseline labels at leftmost dashed line top
+    # legend (independent)
     if show_legend:
         lines1, labels1 = ax1.get_legend_handles_labels()
         lines2, labels2 = ax2.get_legend_handles_labels()
         ax1.legend(lines1+lines2, labels1+labels2, loc='upper left')
-    else:
-        if baseline_exists:
-            try:
-                # place labels on the dashed baseline lines themselves, slightly inset from axis edges
-                # compute a small inset in x (2% of axis width) so labels sit on the dashed line within the axes
-                try:
-                    x_min, x_max = ax1.get_xlim()
-                    x_span = x_max - x_min if x_max > x_min else 1.0
-                    inset = x_span * 0.02
-                    left_pos = x_min + inset
-                    right_pos = x_max - inset
 
-                    # left metric label: anchor to the baseline y and center vertically on the line
-                    if left_metric in baseline_vals:
-                        y0 = baseline_vals[left_metric]
-                        ax1.annotate(f"{y0:.2f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
-                                     va='center', ha='left', color=left_color, fontsize=label_fontsize,
-                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+    # baseline labels (independent of legend)
+    if show_baseline_labels and baseline_exists:
+        try:
+            x_min, x_max = ax1.get_xlim()
+            x_span = x_max - x_min if x_max > x_min else 1.0
+            inset = x_span * 0.02
+            left_pos = x_min + inset
+            right_pos = x_max - inset
 
-                    # right metric baseline: annotate at the right inset position
-                    if right_metric == 'latency' and 'latency' in baseline_vals:
-                        y0 = baseline_vals['latency']
-                        ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
-                                     va='center', ha='right', color=right_color, fontsize=label_fontsize,
-                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
-                    elif right_metric in baseline_vals:
-                        # baseline line for a non-latency right_metric is drawn on ax2 (right y-axis),
-                        # so annotate on ax2 as well to align the text vertically with the dashed line.
-                        y0 = baseline_vals[right_metric]
-                        ax2.annotate(f"{y0:.2f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
-                                     va='center', ha='right', color=right_color, fontsize=label_fontsize,
-                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
-                except Exception:
-                    pass
-            except Exception:
-                pass
+            # left metric label: anchor to the baseline y and center vertically on the line
+            if left_metric in baseline_vals:
+                y0 = baseline_vals[left_metric]
+                ax1.annotate(f"{y0:.2f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
+                             va='center', ha='left', color=left_color, fontsize=label_fontsize,
+                             bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+
+            # right metric baseline: annotate at the right inset position on ax2
+            if right_metric == 'latency' and 'latency' in baseline_vals:
+                y0 = baseline_vals['latency']
+                ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                             va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                             bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+            elif right_metric in baseline_vals:
+                y0 = baseline_vals[right_metric]
+                ax2.annotate(f"{y0:.2f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                             va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                             bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+        except Exception:
+            pass
 
     # show per-point labels
     if show_labels:
