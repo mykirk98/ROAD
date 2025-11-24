@@ -108,9 +108,11 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     ax1.set_xticklabels(group_plot.index, rotation=0, ha='center')
     ax1.set_xlabel('PDN')
 
-    # 왼쪽에 metric 이름 색상으로 표시
-    ax1.text(-0.05, 0.95, left_metric, transform=ax1.transAxes, va='center', ha='right', color=left_color, fontsize=label_fontsize)
-    ax1.text(-0.05, 0.88, right_metric if right_metric != 'latency' else 'latency', transform=ax1.transAxes, va='center', ha='right', color=right_color, fontsize=label_fontsize)
+    # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시
+    # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
+    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', color=left_color, fontsize=label_fontsize, rotation=90)
+    # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시
+    ax2.text(1.08, 0.5, right_metric if right_metric != 'latency' else 'latency', transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=label_fontsize, rotation=90)
 
     ax1.tick_params(axis='y', colors=left_color)
     ax2.tick_params(axis='y', colors=right_color)
