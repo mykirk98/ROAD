@@ -1,8 +1,22 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
+# 기본 metric -> 색상 매핑 (함수 인자로 받지 않고 내재적으로 사용)
+# 필요한 경우 이 딕셔너리의 값을 수정하세요.
+DEFAULT_METRIC_COLORS = {
+    'MVTec AD AUROC': 'tab:blue',
+    'MVTec AD AUPRO': 'tab:green',
+    'MVTec LOCO Logical AUROC': 'tab:blue',
+    'MVTec LOCO Structural AUROC': 'tab:purple',
+    'MVTec LOCO Mean AUROC': 'tab:orange',
+    'MVTec LOCO Logical AUPRO': 'tab:pink',
+    'MVTec LOCO Structural AUPRO': 'tab:brown',
+    'MVTec LOCO Mean AUPRO': 'tab:olive',
+    'latency': 'tab:red'
+}
 
-def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=False, label_fontsize=10, show_legend=True, show_title=False, show_baseline_labels=True):
+
+def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=True, label_fontsize=10, show_legend=False, show_title=False, show_baseline_labels=True):
     """
     왼쪽/오른쪽에 각각 하나의 metric만 표시하는 단순화된 버전.
     - 인자: `df, ae, ch, left_metric, right_metric, show_labels, label_fontsize, show_legned, show_title`
@@ -72,12 +86,14 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
             rowdf = pd.DataFrame(row, index=['PDN-S'])
             group_plot = pd.concat([group_plot, rowdf])
 
-    # 색상
+    # 색상: 모듈 레벨 DEFAULT_METRIC_COLORS를 사용하고, 없으면 prop_cycle에서 fallback
     prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color', None)
     if not prop_cycle:
         prop_cycle = ['tab:blue', 'tab:orange']
-    left_color = prop_cycle[0]
-    right_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:red'
+    metric_colors = DEFAULT_METRIC_COLORS
+    left_color = metric_colors.get(left_metric, prop_cycle[0])
+    right_key = 'latency' if right_metric == 'latency' else right_metric
+    right_color = metric_colors.get(right_key, prop_cycle[1] if len(prop_cycle) > 1 else 'tab:red')
 
     # Plot
     fig, ax1 = plt.subplots(figsize=(12,5))
