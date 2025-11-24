@@ -131,31 +131,37 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     else:
         if baseline_exists:
             try:
-                x_pos = x[0] if len(x) > 0 else 0
-                # vertical padding
-                ymin, ymax = ax1.get_ylim()
-                yrange = ymax - ymin if ymax > ymin else 1.0
-                vpad = yrange * 0.02
-                # left metric label above its dashed line
-                if left_metric in baseline_vals:
-                    y = baseline_vals[left_metric] + vpad
-                    if y > ymax - (yrange * 0.005):
-                        y = ymax - (yrange * 0.005)
-                    ax1.text(x_pos + 0.05, y, f"{baseline_vals[left_metric]:.2f}", transform=ax1.transData, va='bottom', ha='left', color=left_color, fontsize=label_fontsize, bbox=dict(facecolor='white', edgecolor='none', alpha=0.8))
-                # right metric baseline
-                if right_metric == 'latency' and 'latency' in baseline_vals:
-                    ymin2, ymax2 = ax2.get_ylim()
-                    yrange2 = ymax2 - ymin2 if ymax2 > ymin2 else 1.0
-                    lat_y = baseline_vals['latency'] + (yrange2 * 0.02)
-                    if lat_y > ymax2 - (yrange2 * 0.005):
-                        lat_y = ymax2 - (yrange2 * 0.005)
-                    ax2.text(x_pos + 0.05, lat_y, f"{baseline_vals['latency']:.3f}", transform=ax2.transData, va='bottom', ha='left', color=right_color, fontsize=label_fontsize, bbox=dict(facecolor='white', edgecolor='none', alpha=0.8))
-                elif right_metric in baseline_vals:
-                    # place on ax1 coordinate system (use ax1 transData)
-                    y = baseline_vals[right_metric] + vpad
-                    if y > ymax - (yrange * 0.005):
-                        y = ymax - (yrange * 0.005)
-                    ax1.text(x_pos + 0.05, y, f"{baseline_vals[right_metric]:.2f}", transform=ax1.transData, va='bottom', ha='left', color=right_color, fontsize=label_fontsize, bbox=dict(facecolor='white', edgecolor='none', alpha=0.8))
+                # place labels on the dashed baseline lines themselves, slightly inset from axis edges
+                # compute a small inset in x (2% of axis width) so labels sit on the dashed line within the axes
+                try:
+                    x_min, x_max = ax1.get_xlim()
+                    x_span = x_max - x_min if x_max > x_min else 1.0
+                    inset = x_span * 0.02
+                    left_pos = x_min + inset
+                    right_pos = x_max - inset
+
+                    # left metric label: anchor to the baseline y and center vertically on the line
+                    if left_metric in baseline_vals:
+                        y0 = baseline_vals[left_metric]
+                        ax1.annotate(f"{y0:.2f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
+                                     va='center', ha='left', color=left_color, fontsize=label_fontsize,
+                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+
+                    # right metric baseline: annotate at the right inset position
+                    if right_metric == 'latency' and 'latency' in baseline_vals:
+                        y0 = baseline_vals['latency']
+                        ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                                     va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+                    elif right_metric in baseline_vals:
+                        # baseline line for a non-latency right_metric is drawn on ax2 (right y-axis),
+                        # so annotate on ax2 as well to align the text vertically with the dashed line.
+                        y0 = baseline_vals[right_metric]
+                        ax2.annotate(f"{y0:.2f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                                     va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                                     bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+                except Exception:
+                    pass
             except Exception:
                 pass
 
