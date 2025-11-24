@@ -133,7 +133,9 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
     ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', color=left_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
     # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시
-    ax2.text(1.08, 0.5, right_metric if right_metric != 'latency' else 'latency', transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    # 오른쪽 y축 라벨: latency일 경우 단위를 표기합니다.
+    right_label = f"{right_metric} (ms)" if right_metric == 'latency' else right_metric
+    ax2.text(1.08, 0.5, right_label, transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
 
     ax1.tick_params(axis='y', colors=left_color, labelsize=Y_AXIS_TICK_FONTSIZE)
     ax2.tick_params(axis='y', colors=right_color, labelsize=Y_AXIS_TICK_FONTSIZE)
@@ -162,7 +164,8 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
             # left metric label
             if left_metric in baseline_vals:
                 y0 = baseline_vals[left_metric]
-                ax1.annotate(f"{y0:.2f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
+                # non-latency metrics: show 1 decimal place
+                ax1.annotate(f"{y0:.1f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
                              va='center', ha='left', color=left_color, fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
 
@@ -174,7 +177,8 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
             elif right_metric in baseline_vals:
                 y0 = baseline_vals[right_metric]
-                ax2.annotate(f"{y0:.2f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                # non-latency right metric: show 1 decimal place
+                ax2.annotate(f"{y0:.1f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
                              va='center', ha='right', color=right_color, fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
         except Exception:
@@ -183,11 +187,13 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # show per-point labels
     if show_labels:
         for i, (idx, row) in enumerate(group_plot.iterrows()):
-            ax1.text(i, row[left_metric], f"{row[left_metric]:.2f}", fontsize=label_fontsize, ha='left', va='bottom', color=left_color)
+            # non-latency left metric: 1 decimal
+            ax1.text(i, row[left_metric], f"{row[left_metric]:.1f}", fontsize=label_fontsize, ha='left', va='bottom', color=left_color)
             if right_metric == 'latency':
                 ax2.text(i, row['latency'], f"{row['latency']:.3f}", fontsize=label_fontsize, ha='left', va='bottom', color=right_color)
             else:
-                ax2.text(i, row[right_metric], f"{row[right_metric]:.2f}", fontsize=label_fontsize, ha='left', va='bottom', color=right_color)
+                # non-latency right metric: 1 decimal
+                ax2.text(i, row[right_metric], f"{row[right_metric]:.1f}", fontsize=label_fontsize, ha='left', va='bottom', color=right_color)
 
     if show_title:
         plt.title(f"PDNs (AE={ae} & channels={ch})  &  {left_metric} vs {right_metric} — baseline: PDN-S (original, 384)")
