@@ -4,14 +4,14 @@ import pandas as pd
 # 기본 metric -> 색상 매핑 (함수 인자로 받지 않고 내재적으로 사용)
 # 필요한 경우 이 딕셔너리의 값을 수정하세요.
 DEFAULT_METRIC_COLORS = {
-    'MVTec AD AUROC': 'tab:blue',
+    'MVTec AD AUROC': 'tab:green',
     'MVTec AD AUPRO': 'tab:green',
     'MVTec LOCO Logical AUROC': 'tab:blue',
-    'MVTec LOCO Structural AUROC': 'tab:purple',
-    'MVTec LOCO Mean AUROC': 'tab:orange',
-    'MVTec LOCO Logical AUPRO': 'tab:pink',
-    'MVTec LOCO Structural AUPRO': 'tab:brown',
-    'MVTec LOCO Mean AUPRO': 'tab:olive',
+    'MVTec LOCO Structural AUROC': 'tab:orange',
+    'MVTec LOCO Mean AUROC': 'tab:purple',
+    'MVTec LOCO Logical AUPRO': 'tab:blue',
+    'MVTec LOCO Structural AUPRO': 'tab:orange',
+    'MVTec LOCO Mean AUPRO': 'tab:purple',
     'latency': 'tab:red'
 }
 
@@ -63,12 +63,14 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     baseline_exists = False
     baseline_vals = {}
     if baseline_df.shape[0] > 0:
+        # dataset contains single representative rows per PDN — avoid mean(), use first row directly
         baseline_exists = True
-        baseline_vals[left_metric] = baseline_df[left_metric].mean()
+        b0 = baseline_df.iloc[0]
+        baseline_vals[left_metric] = b0[left_metric]
         if right_metric == 'latency':
-            baseline_vals['latency'] = baseline_df['latency'].mean()
+            baseline_vals['latency'] = b0['latency']
         else:
-            baseline_vals[right_metric] = baseline_df[right_metric].mean()
+            baseline_vals[right_metric] = b0[right_metric]
     else:
         print("Warning: PDN-S baseline (AE='original', ch=384) not found in df — no baseline will be drawn")
 
@@ -87,9 +89,7 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
             group_plot = pd.concat([group_plot, rowdf])
 
     # 색상: 모듈 레벨 DEFAULT_METRIC_COLORS를 사용하고, 없으면 prop_cycle에서 fallback
-    prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color', None)
-    if not prop_cycle:
-        prop_cycle = ['tab:blue', 'tab:orange']
+    prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue', 'tab:orange']
     metric_colors = DEFAULT_METRIC_COLORS
     left_color = metric_colors.get(left_metric, prop_cycle[0])
     right_key = 'latency' if right_metric == 'latency' else right_metric
@@ -98,23 +98,24 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # Plot
     fig, ax1 = plt.subplots(figsize=(12,5))
     ax2 = ax1.twinx()
-    x = list(range(len(group_plot)))
-
-    # left metric
-    ax1.plot(x, group_plot[left_metric], marker='o', color=left_color, label=left_metric)
+    n = len(group_plot)
+    x = list(range(n))
+    # Use numpy-like sequences for plotting values (pandas Series -> numpy array under the hood)
+    left_vals = group_plot[left_metric].to_numpy()
+    ax1.plot(x, left_vals, marker='o', color=left_color, label=left_metric)
     # right metric (could be latency)
     if right_metric == 'latency':
-        ax2.plot(x, group_plot['latency'], marker='s', color=right_color, label='latency')
+        right_vals = group_plot['latency'].to_numpy()
+        ax2.plot(x, right_vals, marker='s', color=right_color, label='latency')
     else:
-        ax2.plot(x, group_plot[right_metric], marker='s', color=right_color, label=right_metric)
+        right_vals = group_plot[right_metric].to_numpy()
+        ax2.plot(x, right_vals, marker='s', color=right_color, label=right_metric)
 
     # baseline lines
     if baseline_exists:
-        # left baseline
         if left_metric in baseline_vals:
             ax1.axhline(baseline_vals[left_metric], color=left_color, linestyle=baseline_style, linewidth=1)
-        # right baseline
-        if right_metric == 'latency' and 'latency' in baseline_vals:
+        if 'latency' in baseline_vals and right_metric == 'latency':
             ax2.axhline(baseline_vals['latency'], color=right_color, linestyle=baseline_style, linewidth=1)
         elif right_metric in baseline_vals:
             ax2.axhline(baseline_vals[right_metric], color=right_color, linestyle=baseline_style, linewidth=1)
@@ -143,7 +144,7 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     if show_legend:
         lines1, labels1 = ax1.get_legend_handles_labels()
         lines2, labels2 = ax2.get_legend_handles_labels()
-        ax1.legend(lines1+lines2, labels1+labels2, loc='upper left')
+        ax1.legend(lines1 + lines2, labels1 + labels2, loc='upper left')
 
     # baseline labels (independent of legend)
     if show_baseline_labels and baseline_exists:
@@ -154,14 +155,14 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
             left_pos = x_min + inset
             right_pos = x_max - inset
 
-            # left metric label: anchor to the baseline y and center vertically on the line
+            # left metric label
             if left_metric in baseline_vals:
                 y0 = baseline_vals[left_metric]
                 ax1.annotate(f"{y0:.2f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
                              va='center', ha='left', color=left_color, fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
 
-            # right metric baseline: annotate at the right inset position on ax2
+            # right metric label (on ax2)
             if right_metric == 'latency' and 'latency' in baseline_vals:
                 y0 = baseline_vals['latency']
                 ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
