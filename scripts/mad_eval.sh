@@ -16,7 +16,7 @@ fi
 conda activate efficientad || true
 
 # 실험결과를 평가할지 여부와 메트릭 출력 여부 설정
-EVAL="True"
+EVAL="False"
 PRINT_METRICS="True"
 
 # mvtec_ad_evaluation/evaluate_multiple_experiments.py 파일을 실행할 수 있도록 쉘스크립트 작성하기
@@ -24,7 +24,7 @@ PRINT_METRICS="True"
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mad_eval.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 # OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD"
-OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD/medium"
+OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD/conv3x3_rf59_256"
 DRY_RUN="False"
 PRO_LIMIT=0.3
 

@@ -4,10 +4,10 @@ set -euo pipefail
 # Defaults
 OUTPUT_FOLDER="models"
 IMAGENET_TRAIN_PATH="/data/Datasets/ILSVRC2012/ILSVRC2012_img_train"
-MODEL_SIZE="conv3x3_rf59"
+MODEL_SIZE="conv3x3_rf59_256"
 TRAIN_STEPS=60000
 BATCH_SIZE=16
-GPU="6"
+GPU="5"
 
 cd /home/gpuadmin/changseong/myEfficientAD
 

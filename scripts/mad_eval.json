@@ -1,6 +1,6 @@
 {
     "exp_base_dir": "/home/gpuadmin/changseong/myEfficientAD/experiments",
     "anomaly_maps_dirs": {
-        "AE-6upsample2": "medium/AE-6upsample2/MVTEC_AD"
+        "AE-original": "conv3x3_rf59/AE-original/MVTEC_AD"
     }
 }

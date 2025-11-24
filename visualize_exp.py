@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import pandas as pd
 
 def plot_metric_vs_latency(df, ae, channels, metric, pdn_order=None, show_labels=False, save_path=None, baseline_pdn=None, baseline_style='--', baseline_for_latency=True):
     """
@@ -171,9 +172,9 @@ def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_o
     ax2 = ax1.twinx()
     x = list(range(len(group_plot)))
     # Metric (왼쪽 축) — 실제 값 플롯
-    ax1.plot(x, group_plot[metric], marker='o', color=metric_color, label=f"{metric} (mean)")
+    ax1.plot(x, group_plot[metric], marker='o', color=metric_color, label=f"{metric}")
     # Latency (오른쪽 축)
-    ax2.plot(x, group_plot['latency'], marker='s', color=latency_color, label='latency (mean)')
+    ax2.plot(x, group_plot['latency'], marker='s', color=latency_color, label='latency')
 
     # baseline 선 그리기(항상 PDN-S 기준 실제 값)
     if baseline_exists:
@@ -188,8 +189,8 @@ def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_o
     ax1.set_xticklabels(group_plot.index, rotation=0, ha='center')
     ax1.set_xlabel('PDN')
     # 축 라벨 색 지정
-    ax1.set_ylabel(f"{metric} (mean)", color=metric_color)
-    ax2.set_ylabel('latency (ms, mean)', color=latency_color)
+    ax1.set_ylabel(f"{metric}", color=metric_color)
+    ax2.set_ylabel('latency (ms)', color=latency_color)
     # tick과 spine 색상도 지표 색과 맞추기
     ax1.tick_params(axis='y', colors=metric_color)
     ax2.tick_params(axis='y', colors=latency_color)
@@ -211,7 +212,7 @@ def plot_metric_vs_latency_with_baseline_compare(df, ae, channels, metric, pdn_o
             ax1.text(i, row[metric], f"{row[metric]:.2f}", fontsize=8, ha='left', va='bottom', color=metric_color)
             ax2.text(i, row['latency'], f"{row['latency']:.3f}", fontsize=8, ha='right', va='bottom', color=latency_color)
 
-    plt.title(f"PDNs (ae={ae}, channels={channels})  &  {metric} vs latency — baseline: PDN-S (original, 384)")
+    plt.title(f"PDNs (ae={ae} & channels={channels})  &  {metric} vs latency — baseline: PDN-S (original, 384)")
     plt.tight_layout()
     if save_path:
         fig.savefig(save_path, dpi=200)
