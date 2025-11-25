@@ -205,6 +205,115 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     return group, group_plot
 
 
+def compare_metric_ae(df, ch, metric):
+    """
+    Compare a single `metric` between `AE='original'` and `AE='light'` for the given `ch`.
+
+    Internalized display options (not function parameters):
+      - show_labels = True
+      - label_fontsize = LABEL_FONT_SIZE
+      - show_legend = False
+      - show_title = False
+      - show_baseline_labels = True
+
+    Returns a DataFrame indexed by PDN with columns `original` and `light`.
+    Also plots the comparison (calls plt.show()).
+    """
+    # internalized display settings
+    show_labels = True
+    label_fontsize = LABEL_FONT_SIZE
+    show_legend = True
+    show_title = False
+    show_baseline_labels = True
+
+    allowed_metrics = ['MVTec AD AUROC','MVTec AD AUPRO','MVTec LOCO Logical AUROC','MVTec LOCO Structural AUROC','MVTec LOCO Mean AUROC',
+                       'MVTec LOCO Logical AUPRO','MVTec LOCO Structural AUPRO','MVTec LOCO Mean AUPRO','latency']
+    if metric not in allowed_metrics:
+        raise ValueError(f"metric must be one of {allowed_metrics}")
+
+    # collect per-AE series (take first row per PDN)
+    s_orig = df[(df['AE'] == 'original') & (df['ch'] == ch)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
+    s_6d = df[(df['AE'] == 'light') & (df['ch'] == ch)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
+
+    # PDN order: preserve appearance order across both sets
+    pdn_order = []
+    for idx in list(s_orig.index) + list(s_6d.index):
+        if idx not in pdn_order:
+            pdn_order.append(idx)
+
+    s_orig_vals = s_orig.reindex(pdn_order)[metric] if not s_orig.empty else pd.Series(index=pdn_order, dtype=float)
+    s_6d_vals = s_6d.reindex(pdn_order)[metric] if not s_6d.empty else pd.Series(index=pdn_order, dtype=float)
+
+    group_plot = pd.DataFrame({'original': s_orig_vals, 'light': s_6d_vals})
+    group_plot = group_plot.dropna(how='all')
+    if group_plot.shape[0] == 0:
+        print(f'No PDN values found for ch={ch} and metric={metric} (AE original / light)')
+        return None
+
+    # colors
+    prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue', 'tab:orange']
+    metric_color = DEFAULT_METRIC_COLORS.get(metric, prop_cycle[0])
+    # 'light' AE 시리즈는 기본적으로 분홍색으로 표시합니다. 모듈 레벨 매핑에 'light' 키가 있으면 그 값을 우선 사용합니다.
+    other_color = DEFAULT_METRIC_COLORS.get('light', 'tab:pink')
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+    x = list(range(len(group_plot)))
+
+    ax.plot(x, group_plot['original'].to_numpy(), marker='o', color=metric_color, label='original')
+    ax.plot(x, group_plot['light'].to_numpy(), marker='s', color=other_color, label='light')
+
+    # baseline: PDN-S for AE='original' at this ch, if present
+    baseline_df = df[(df['PDN'] == 'PDN-S') & (df['AE'] == 'original') & (df['ch'] == ch)]
+    if baseline_df.shape[0] > 0:
+        base_val = baseline_df.iloc[0][metric]
+        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1)
+        if show_baseline_labels:
+            try:
+                x_min, x_max = ax.get_xlim()
+                x_span = x_max - x_min if x_max > x_min else 1.0
+                left_pos = x_min + x_span * 0.02
+                if metric == 'latency':
+                    ax.annotate(f"{base_val:.3f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
+                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
+                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+                else:
+                    ax.annotate(f"{base_val:.1f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
+                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
+                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+            except Exception:
+                pass
+
+    # x ticks/labels
+    ax.set_xticks(x)
+    ax.set_xticklabels(group_plot.index, rotation=0, ha='center')
+    ax.set_xlabel('PDN')
+
+    # vertical metric label (left) - color removed
+    ax.text(-0.08, 0.5, metric + (' (ms)' if metric == 'latency' else ''), transform=ax.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    ax.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
+    ax.grid(True, axis='y', linestyle='--', alpha=0.5)
+
+    # per-point labels
+    if show_labels:
+        for i, (idx, row) in enumerate(group_plot.iterrows()):
+            v_orig = row['original']
+            v_light = row['light']
+            if pd.notna(v_orig):
+                fmt = f"{v_orig:.3f}" if metric == 'latency' else f"{v_orig:.1f}"
+                ax.text(i - 0.08, v_orig, fmt, fontsize=label_fontsize, ha='right', va='bottom', color=metric_color)
+            if pd.notna(v_light):
+                fmt = f"{v_light:.3f}" if metric == 'latency' else f"{v_light:.1f}"
+                ax.text(i + 0.08, v_light, fmt, fontsize=label_fontsize, ha='left', va='bottom', color=other_color)
+
+    if show_legend:
+        ax.legend(loc='lower right')
+    if show_title:
+        plt.title(f"{metric} — ch={ch} original vs light")
+    plt.tight_layout()
+    plt.show()
+    return group_plot
+
+
 def compare_metric_channels(df, ae, metric):
     """
     Compare a single `metric` between `ch=384` and `ch=256` for the given `ae`.
@@ -251,7 +360,8 @@ def compare_metric_channels(df, ae, metric):
     # colors
     prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue','tab:orange']
     metric_color = DEFAULT_METRIC_COLORS.get(metric, prop_cycle[0])
-    other_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:orange'
+    # other_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:orange'
+    other_color = DEFAULT_METRIC_COLORS.get('256', 'tab:pink')
 
     fig, ax = plt.subplots(figsize=(12, 5))
     x = list(range(len(group_plot)))
@@ -307,114 +417,6 @@ def compare_metric_channels(df, ae, metric):
         ax.legend(loc='lower right')
     if show_title:
         plt.title(f"{metric} — AE={ae} ch=384 vs ch=256")
-    plt.tight_layout()
-    plt.show()
-    return group_plot
-
-
-def compare_metric_ae(df, ch, metric):
-    """
-    Compare a single `metric` between `AE='original'` and `AE='light'` for the given `ch`.
-
-    Internalized display options (not function parameters):
-      - show_labels = True
-      - label_fontsize = LABEL_FONT_SIZE
-      - show_legend = False
-      - show_title = False
-      - show_baseline_labels = True
-
-    Returns a DataFrame indexed by PDN with columns `original` and `light`.
-    Also plots the comparison (calls plt.show()).
-    """
-    # internalized display settings
-    show_labels = True
-    label_fontsize = LABEL_FONT_SIZE
-    show_legend = True
-    show_title = False
-    show_baseline_labels = True
-
-    allowed_metrics = ['MVTec AD AUROC','MVTec AD AUPRO','MVTec LOCO Logical AUROC','MVTec LOCO Structural AUROC','MVTec LOCO Mean AUROC',
-                       'MVTec LOCO Logical AUPRO','MVTec LOCO Structural AUPRO','MVTec LOCO Mean AUPRO','latency']
-    if metric not in allowed_metrics:
-        raise ValueError(f"metric must be one of {allowed_metrics}")
-
-    # collect per-AE series (take first row per PDN)
-    s_orig = df[(df['AE'] == 'original') & (df['ch'] == ch)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
-    s_6d = df[(df['AE'] == 'light') & (df['ch'] == ch)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
-
-    # PDN order: preserve appearance order across both sets
-    pdn_order = []
-    for idx in list(s_orig.index) + list(s_6d.index):
-        if idx not in pdn_order:
-            pdn_order.append(idx)
-
-    s_orig_vals = s_orig.reindex(pdn_order)[metric] if not s_orig.empty else pd.Series(index=pdn_order, dtype=float)
-    s_6d_vals = s_6d.reindex(pdn_order)[metric] if not s_6d.empty else pd.Series(index=pdn_order, dtype=float)
-
-    group_plot = pd.DataFrame({'original': s_orig_vals, 'light': s_6d_vals})
-    group_plot = group_plot.dropna(how='all')
-    if group_plot.shape[0] == 0:
-        print(f'No PDN values found for ch={ch} and metric={metric} (AE original / light)')
-        return None
-
-    # colors
-    prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue', 'tab:orange']
-    metric_color = DEFAULT_METRIC_COLORS.get(metric, prop_cycle[0])
-    other_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:orange'
-
-    fig, ax = plt.subplots(figsize=(12, 5))
-    x = list(range(len(group_plot)))
-
-    ax.plot(x, group_plot['original'].to_numpy(), marker='o', color=metric_color, label='original')
-    ax.plot(x, group_plot['light'].to_numpy(), marker='s', color=other_color, label='light')
-
-    # baseline: PDN-S for AE='original' at this ch, if present
-    baseline_df = df[(df['PDN'] == 'PDN-S') & (df['AE'] == 'original') & (df['ch'] == ch)]
-    if baseline_df.shape[0] > 0:
-        base_val = baseline_df.iloc[0][metric]
-        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1)
-        if show_baseline_labels:
-            try:
-                x_min, x_max = ax.get_xlim()
-                x_span = x_max - x_min if x_max > x_min else 1.0
-                left_pos = x_min + x_span * 0.02
-                if metric == 'latency':
-                    ax.annotate(f"{base_val:.3f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
-                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
-                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
-                else:
-                    ax.annotate(f"{base_val:.1f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
-                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
-                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
-            except Exception:
-                pass
-
-    # x ticks/labels
-    ax.set_xticks(x)
-    ax.set_xticklabels(group_plot.index, rotation=0, ha='center')
-    ax.set_xlabel('PDN')
-
-    # vertical metric label (left) - color removed
-    ax.text(-0.08, 0.5, metric + (' (ms)' if metric == 'latency' else ''), transform=ax.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
-    ax.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
-    ax.grid(True, axis='y', linestyle='--', alpha=0.5)
-
-    # per-point labels
-    if show_labels:
-        for i, (idx, row) in enumerate(group_plot.iterrows()):
-            v_orig = row['original']
-            v_light = row['light']
-            if pd.notna(v_orig):
-                fmt = f"{v_orig:.3f}" if metric == 'latency' else f"{v_orig:.1f}"
-                ax.text(i - 0.08, v_orig, fmt, fontsize=label_fontsize, ha='right', va='bottom', color=metric_color)
-            if pd.notna(v_light):
-                fmt = f"{v_light:.3f}" if metric == 'latency' else f"{v_light:.1f}"
-                ax.text(i + 0.08, v_light, fmt, fontsize=label_fontsize, ha='left', va='bottom', color=other_color)
-
-    if show_legend:
-        ax.legend(loc='lower right')
-    if show_title:
-        plt.title(f"{metric} — ch={ch} original vs light")
     plt.tight_layout()
     plt.show()
     return group_plot
