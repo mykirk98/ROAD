@@ -18,6 +18,8 @@ DEFAULT_METRIC_COLORS = {
 # y-axis label font sizes (module-level constants; not exposed as function parameters)
 Y_AXIS_LABEL_FONTSIZE = 14
 Y_AXIS_TICK_FONTSIZE = 10
+# per-point label font size (module-level)
+LABEL_FONT_SIZE = 10
 
 
 def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric, show_labels=True, label_fontsize=10, show_legend=False, show_title=False, show_baseline_labels=True):
@@ -129,16 +131,17 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     ax1.set_xticklabels(group_plot.index, rotation=0, ha='center')
     ax1.set_xlabel('PDN')
 
-    # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시
+    # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시 (색 지정 제거)
     # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
-    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', color=left_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
     # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시
     # 오른쪽 y축 라벨: latency일 경우 단위를 표기합니다.
     right_label = f"{right_metric} (ms)" if right_metric == 'latency' else right_metric
-    ax2.text(1.08, 0.5, right_label, transform=ax2.transAxes, va='center', ha='center', color=right_color, fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    ax2.text(1.08, 0.5, right_label, transform=ax2.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
 
-    ax1.tick_params(axis='y', colors=left_color, labelsize=Y_AXIS_TICK_FONTSIZE)
-    ax2.tick_params(axis='y', colors=right_color, labelsize=Y_AXIS_TICK_FONTSIZE)
+    # y축 틱 색 지정 제거 (기본 색 사용)
+    ax1.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
+    ax2.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
     try:
         ax1.spines['left'].set_color(left_color)
         ax2.spines['right'].set_color(right_color)
@@ -169,17 +172,17 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
                              va='center', ha='left', color=left_color, fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
 
-            # right metric label (on ax2)
+            # right metric label (on ax2) - place at left end of the dashed baseline
             if right_metric == 'latency' and 'latency' in baseline_vals:
                 y0 = baseline_vals['latency']
-                ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
-                             va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                ax2.annotate(f"{y0:.3f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
+                             va='center', ha='left', fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
             elif right_metric in baseline_vals:
                 y0 = baseline_vals[right_metric]
                 # non-latency right metric: show 1 decimal place
-                ax2.annotate(f"{y0:.1f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
-                             va='center', ha='right', color=right_color, fontsize=label_fontsize,
+                ax2.annotate(f"{y0:.1f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
+                             va='center', ha='left', fontsize=label_fontsize,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
         except Exception:
             pass
@@ -200,6 +203,113 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     plt.tight_layout()
     plt.show()
     return group, group_plot
+
+
+def compare_metric_channels(df, ae, metric):
+    """
+    Compare a single `metric` between `ch=384` and `ch=256` for the given `ae`.
+
+    - Inputs: `df`, `ae`, `metric`.
+    - Internalized options (not function parameters):
+      - `show_labels=True`, `label_fontsize` internal, `show_legend=False`,
+        `show_title=False`, `show_baseline_labels=True`.
+    - Behavior: plots metric values for each PDN as two series (ch=384, ch=256).
+    - Returns: `group_plot` DataFrame with columns `ch384`, `ch256` indexed by PDN.
+    """
+    # Internalized display options
+    show_labels = True
+    label_fontsize = LABEL_FONT_SIZE
+    show_legend = False
+    show_title = False
+    show_baseline_labels = True
+
+    allowed_metrics = ['MVTec AD AUROC','MVTec AD AUPRO','MVTec LOCO Logical AUROC','MVTec LOCO Structural AUROC','MVTec LOCO Mean AUROC',
+                       'MVTec LOCO Logical AUPRO','MVTec LOCO Structural AUPRO','MVTec LOCO Mean AUPRO','latency']
+    if metric not in allowed_metrics:
+        raise ValueError(f"metric must be one of {allowed_metrics}")
+
+    # collect per-channel series (take first row per PDN)
+    s384 = df[(df['AE'] == ae) & (df['ch'] == 384)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
+    s256 = df[(df['AE'] == ae) & (df['ch'] == 256)].drop_duplicates(subset='PDN', keep='first').set_index('PDN')
+
+    # PDN order: preserve appearance order across both sets
+    pdn_order = []
+    for idx in list(s384.index) + list(s256.index):
+        if idx not in pdn_order:
+            pdn_order.append(idx)
+
+    # reindex series to pdn_order
+    s384_vals = s384.reindex(pdn_order)[metric] if not s384.empty else pd.Series(index=pdn_order, dtype=float)
+    s256_vals = s256.reindex(pdn_order)[metric] if not s256.empty else pd.Series(index=pdn_order, dtype=float)
+
+    group_plot = pd.DataFrame({'ch384': s384_vals, 'ch256': s256_vals})
+    group_plot = group_plot.dropna(how='all')
+    if group_plot.shape[0] == 0:
+        print(f'No PDN values found for AE={ae} and metric={metric} (ch 384/256)')
+        return None
+
+    # colors
+    prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue','tab:orange']
+    metric_color = DEFAULT_METRIC_COLORS.get(metric, prop_cycle[0])
+    other_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:orange'
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+    x = list(range(len(group_plot)))
+
+    ax.plot(x, group_plot['ch384'].to_numpy(), marker='o', color=metric_color, label='ch=384')
+    ax.plot(x, group_plot['ch256'].to_numpy(), marker='s', color=other_color, label='ch=256')
+
+    # baseline: PDN-S (AE='original', ch=384) if available
+    baseline_df = df[(df['PDN'] == 'PDN-S') & (df['AE'] == 'original') & (df['ch'] == 384)]
+    if baseline_df.shape[0] > 0:
+        base_val = baseline_df.iloc[0][metric]
+        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1)
+        if show_baseline_labels:
+            try:
+                x_min, x_max = ax.get_xlim()
+                x_span = x_max - x_min if x_max > x_min else 1.0
+                inset = x_span * 0.02
+                left_pos = x_min + inset
+                if metric == 'latency':
+                    ax.annotate(f"{base_val:.3f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
+                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
+                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+                else:
+                    ax.annotate(f"{base_val:.1f}", xy=(left_pos, base_val), xytext=(6, 0), textcoords='offset points',
+                                va='center', ha='left', color=metric_color, fontsize=label_fontsize,
+                                bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
+            except Exception:
+                pass
+
+    # x ticks/labels
+    ax.set_xticks(x)
+    ax.set_xticklabels(group_plot.index, rotation=0, ha='center')
+    ax.set_xlabel('PDN')
+
+    # vertical metric label (left) - color removed (use default)
+    ax.text(-0.08, 0.5, metric + (' (ms)' if metric == 'latency' else ''), transform=ax.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    ax.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
+    ax.grid(True, axis='y', linestyle='--', alpha=0.5)
+
+    # per-point labels
+    if show_labels:
+        for i, (idx, row) in enumerate(group_plot.iterrows()):
+            v384 = row['ch384']
+            v256 = row['ch256']
+            if pd.notna(v384):
+                fmt = f"{v384:.3f}" if metric == 'latency' else f"{v384:.1f}"
+                ax.text(i - 0.08, v384, fmt, fontsize=label_fontsize, ha='right', va='bottom', color=metric_color)
+            if pd.notna(v256):
+                fmt = f"{v256:.3f}" if metric == 'latency' else f"{v256:.1f}"
+                ax.text(i + 0.08, v256, fmt, fontsize=label_fontsize, ha='left', va='bottom', color=other_color)
+
+    if show_legend:
+        ax.legend(loc='upper left')
+    if show_title:
+        plt.title(f"{metric} — AE={ae} ch=384 vs ch=256")
+    plt.tight_layout()
+    plt.show()
+    return group_plot
 
 
 if __name__ == "__main__":
