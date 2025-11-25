@@ -361,7 +361,7 @@ def compare_metric_channels(df, ae, metric):
     prop_cycle = plt.rcParams['axes.prop_cycle'].by_key().get('color') or ['tab:blue','tab:orange']
     metric_color = DEFAULT_METRIC_COLORS.get(metric, prop_cycle[0])
     # other_color = prop_cycle[1] if len(prop_cycle) > 1 else 'tab:orange'
-    other_color = DEFAULT_METRIC_COLORS.get('256', 'tab:pink')
+    other_color = DEFAULT_METRIC_COLORS.get('256', 'tab:cyan')
 
     fig, ax = plt.subplots(figsize=(12, 5))
     x = list(range(len(group_plot)))
