@@ -129,7 +129,8 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # x ticks/labels
     ax1.set_xticks(x)
     ax1.set_xticklabels(group_plot.index, rotation=0, ha='center')
-    ax1.set_xlabel('PDN')
+    # reduce gap between x-axis ticks and the x-axis label
+    ax1.set_xlabel('PDN', labelpad=6)
 
     # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시 (색 지정 제거)
     # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
@@ -149,11 +150,18 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
         pass
     ax1.grid(True, axis='y', linestyle='--', alpha=0.5)
 
-    # legend (independent)
+    # legend (independent) -> place figure-level legend centered below the plot
     if show_legend:
         lines1, labels1 = ax1.get_legend_handles_labels()
         lines2, labels2 = ax2.get_legend_handles_labels()
-        ax1.legend(lines1 + lines2, labels1 + labels2, loc='upper left')
+        handles = lines1 + lines2
+        labels = labels1 + labels2
+        ncol = min(len(labels), 4) if len(labels) > 0 else 1
+        # create a figure-level legend below the axes and ensure bottom margin
+        # place legend slightly closer to the axes to reduce gap to x-axis label
+        fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(0.5, -0.05), ncol=ncol, frameon=False)
+        # reduce bottom margin accordingly
+        fig.subplots_adjust(bottom=0.01)
 
     # baseline labels (independent of legend)
     if show_baseline_labels and baseline_exists:
@@ -286,7 +294,8 @@ def compare_metric_ae(df, ch, metric):
     # x ticks/labels
     ax.set_xticks(x)
     ax.set_xticklabels(group_plot.index, rotation=0, ha='center')
-    ax.set_xlabel('PDN')
+    # reduce gap between x-axis ticks and the x-axis label
+    ax.set_xlabel('PDN', labelpad=6)
 
     # vertical metric label (left) - color removed
     ax.text(-0.08, 0.5, metric + (' (ms)' if metric == 'latency' else ''), transform=ax.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
@@ -306,7 +315,12 @@ def compare_metric_ae(df, ch, metric):
                 ax.text(i + 0.08, v_light, fmt, fontsize=label_fontsize, ha='left', va='bottom', color=other_color)
 
     if show_legend:
-        ax.legend(loc='lower right')
+        handles, labels = ax.get_legend_handles_labels()
+        ncol = min(len(labels), 4) if len(labels) > 0 else 1
+        # place legend slightly closer to the axes to reduce gap to x-axis label
+        fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(0.5, -0.05), ncol=ncol, frameon=False)
+        # reduce bottom margin accordingly
+        fig.subplots_adjust(bottom=0.01)
     if show_title:
         plt.title(f"{metric} — ch={ch} original vs light")
     plt.tight_layout()
@@ -394,7 +408,8 @@ def compare_metric_channels(df, ae, metric):
     # x ticks/labels
     ax.set_xticks(x)
     ax.set_xticklabels(group_plot.index, rotation=0, ha='center')
-    ax.set_xlabel('PDN')
+    # reduce gap between x-axis ticks and the x-axis label
+    ax.set_xlabel('PDN', labelpad=6)
 
     # vertical metric label (left) - color removed (use default)
     ax.text(-0.08, 0.5, metric + (' (ms)' if metric == 'latency' else ''), transform=ax.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
@@ -414,7 +429,12 @@ def compare_metric_channels(df, ae, metric):
                 ax.text(i + 0.08, v256, fmt, fontsize=label_fontsize, ha='left', va='bottom', color=other_color)
 
     if show_legend:
-        ax.legend(loc='lower right')
+        handles, labels = ax.get_legend_handles_labels()
+        ncol = min(len(labels), 4) if len(labels) > 0 else 1
+        # place legend slightly closer to the axes to reduce gap to x-axis label
+        fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(0.5, -0.05), ncol=ncol, frameon=False)
+        # reduce bottom margin accordingly
+        fig.subplots_adjust(bottom=0.01)
     if show_title:
         plt.title(f"{metric} — AE={ae} ch=384 vs ch=256")
     plt.tight_layout()
