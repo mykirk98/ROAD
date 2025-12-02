@@ -286,3 +286,63 @@ def get_pdn_3x3rf59(out_channels=384):   # receptive field : 59
         # 마지막 ReLU 생략 (distribution 유지 위해)
     )
     return model
+
+def get_pdn_deep7rf33(out_channels=384, padding=True):
+    if padding == True:
+        pad_mult = 1
+    else:
+        pad_mult = 0
+
+    model = nn.Sequential(
+        # Conv-1
+        nn.Conv2d(in_channels=3, out_channels=128, kernel_size=4, padding=3 * pad_mult),
+        nn.ReLU(inplace=True),
+        # Conv-2
+        nn.Conv2d(in_channels=128, out_channels=128, kernel_size=1),
+        nn.ReLU(inplace=True),
+        # AvgPool-1
+        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
+        # Conv-3
+        nn.Conv2d(in_channels=128, out_channels=256, kernel_size=4, padding=3 * pad_mult),
+        nn.ReLU(inplace=True),
+        # AvgPool-2
+        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
+        # Conv-4
+        nn.Conv2d(in_channels=256, out_channels=256, kernel_size=3, padding=1 * pad_mult),
+        nn.ReLU(inplace=True),
+        # Conv-5
+        nn.Conv2d(in_channels=256, out_channels=out_channels, kernel_size=4)
+    )
+    
+    return model
+
+def get_pdn_deep8rf33(out_channels=384, padding=True):
+    if padding == True:
+        pad_mult = 1
+    else:
+        pad_mult = 0
+
+    model = nn.Sequential(
+        # Conv-1
+        nn.Conv2d(in_channels=3, out_channels=128, kernel_size=4, padding=3 * pad_mult),
+        nn.ReLU(inplace=True),
+        # Conv-2
+        nn.Conv2d(in_channels=128, out_channels=128, kernel_size=1),
+        nn.ReLU(inplace=True),
+        # AvgPool-1
+        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
+        # Conv-3
+        nn.Conv2d(in_channels=128, out_channels=256, kernel_size=4, padding=3 * pad_mult),
+        nn.ReLU(inplace=True),
+        # Conv-4
+        nn.Conv2d(in_channels=256, out_channels=256, kernel_size=1),
+        nn.ReLU(inplace=True),
+        # AvgPool-2
+        nn.AvgPool2d(kernel_size=2, stride=2, padding=1 * pad_mult),
+        # Conv-5
+        nn.Conv2d(in_channels=256, out_channels=256, kernel_size=3, padding=1 * pad_mult),
+        nn.ReLU(inplace=True),
+        # Conv-6
+        nn.Conv2d(in_channels=256, out_channels=out_channels, kernel_size=4)
+    )
+    return model

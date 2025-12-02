@@ -329,6 +329,10 @@ def main():
         pdn = get_pdn_3x3rf51(out_channels=OUT_CHANNELS)
     elif config.model_size == '3x3rf59':
         pdn = get_pdn_3x3rf59(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'deep7rf33':
+        pdn = get_pdn_deep7rf33(out_channels=OUT_CHANNELS)
+    elif config.model_size == 'deep8rf33':
+        pdn = get_pdn_deep8rf33(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 

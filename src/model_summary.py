@@ -34,7 +34,7 @@ def count_parameters(model: torch.nn.Module):
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument('--model', choices=['teacher','student','autoencoder','all'], default='teacher')
-    p.add_argument('--model-size', default='medium_depthwise')
+    p.add_argument('--model_size', default='small')
     p.add_argument('--ae-type', default='original')
     # p.add_argument('--input-size', type=int, default=256)
     p.add_argument('--batch-size', type=int, default=1)
