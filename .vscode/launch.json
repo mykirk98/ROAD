@@ -57,7 +57,7 @@
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
                 "--model-size", "small",
-                "--ae_type", "original",
+                "--ae_type", "6down6up",
                 "--reps", "10000",
                 "--warmup", "1000",
                 "--gpu", "0",
@@ -73,8 +73,8 @@
             "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
             "args": [
                 "--model", "teacher",   // teacher, student, autoencoder, all
-                "--model-size", "small",   // small, medium, small_3x3, conv3x3_rf51, conv3x3_rf99
-                "--ae-type", "original",    // original, 6upsample, transpose
+                "--model-size", "conv3x3_rf43_2",   // small, medium, small_3x3, conv3x3_rf51, conv3x3_rf99
+                "--ae-type", "6down6up",    // original, 6upsample, transpose
                 "--batch-size", "1",
                 "--gpu", "1",
                 "--dtype", "fp32"
