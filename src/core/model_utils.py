@@ -2,7 +2,7 @@
 모델 관련 유틸리티 함수들
 """
 import torch
-from core.teacher import *
+from core.pdn import *
 from core.autoencoder import *
 from tools.constants import OUT_CHANNELS
 

@@ -9,7 +9,7 @@ import torch
 from torch.utils.data import DataLoader # 데이터 로딩 유틸리티
 from torchvision.models import Wide_ResNet101_2_Weights # 사전 훈련된 가중치
 from tqdm import tqdm   # 진행률 표시줄 라이브러리
-from core.teacher import *
+from core.pdn import *
 from tools.dataset_utils import ImageFolderWithoutTarget, InfiniteDataloader
 from tools.gpu_utils import setup_gpu_device, is_cuda_device
 from tools.constants import SEED, OUT_CHANNELS
