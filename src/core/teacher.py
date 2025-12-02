@@ -60,7 +60,7 @@ def get_pdn_medium(out_channels=384, padding=False):
     
     return model
 
-def get_pdn_full_conv3x3_rf27(out_channels=384):  # receptive field ≈ 27
+def get_pdn_3x3rf27(out_channels=384):  # receptive field ≈ 27
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -89,7 +89,7 @@ def get_pdn_full_conv3x3_rf27(out_channels=384):  # receptive field ≈ 27
     )
     return model
 
-def get_pdn_full_conv3x3_rf31(out_channels=384):   # receptive field : 43
+def get_pdn_3x3rf31(out_channels=384):   # receptive field : 43
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -119,7 +119,7 @@ def get_pdn_full_conv3x3_rf31(out_channels=384):   # receptive field : 43
     )
     return model
 
-def get_pdn_full_conv3x3_rf35(out_channels=384):  # receptive field ≈ 35
+def get_pdn_3x3rf35(out_channels=384):  # receptive field ≈ 35
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -151,7 +151,7 @@ def get_pdn_full_conv3x3_rf35(out_channels=384):  # receptive field ≈ 35
     
     return model
 
-def get_pdn_full_conv3x3_rf39(out_channels=384):   # receptive field : 43
+def get_pdn_3x3rf39(out_channels=384):   # receptive field : 43
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -181,7 +181,7 @@ def get_pdn_full_conv3x3_rf39(out_channels=384):   # receptive field : 43
     )
     return model
 
-def get_pdn_full_conv3x3_rf43(out_channels=384):   # receptive field : 43
+def get_pdn_3x3rf43(out_channels=384):   # receptive field : 43
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -213,7 +213,7 @@ def get_pdn_full_conv3x3_rf43(out_channels=384):   # receptive field : 43
     )
     return model
 
-def get_pdn_full_conv3x3_rf51(out_channels=384):   # receptive field : 51
+def get_pdn_3x3rf51(out_channels=384):   # receptive field : 51
     model = nn.Sequential(
         # Input: (3, 256, 256)
 
@@ -249,7 +249,7 @@ def get_pdn_full_conv3x3_rf51(out_channels=384):   # receptive field : 51
     )
     return model
 
-def get_pdn_full_conv3x3_rf59(out_channels=384):   # receptive field : 59
+def get_pdn_3x3rf59(out_channels=384):   # receptive field : 59
     model = nn.Sequential(
         # Input: (3, 256, 256)
 

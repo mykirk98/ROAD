@@ -315,20 +315,20 @@ def main():
         pdn = get_pdn_small(out_channels=OUT_CHANNELS, padding=True)
     elif config.model_size == 'medium':
         pdn = get_pdn_medium(out_channels=OUT_CHANNELS, padding=True)
-    elif config.model_size == 'conv3x3_rf27':
-        pdn = get_pdn_full_conv3x3_rf27(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf31':
-        pdn = get_pdn_full_conv3x3_rf31(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf35':
-        pdn = get_pdn_full_conv3x3_rf35(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf39':
-        pdn = get_pdn_full_conv3x3_rf39(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf43':
-        pdn = get_pdn_full_conv3x3_rf43(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf51':
-        pdn = get_pdn_full_conv3x3_rf51(out_channels=OUT_CHANNELS)
-    elif config.model_size == 'conv3x3_rf59':
-        pdn = get_pdn_full_conv3x3_rf59(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf27':
+        pdn = get_pdn_3x3rf27(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf31':
+        pdn = get_pdn_3x3rf31(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf35':
+        pdn = get_pdn_3x3rf35(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf39':
+        pdn = get_pdn_3x3rf39(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf43':
+        pdn = get_pdn_3x3rf43(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf51':
+        pdn = get_pdn_3x3rf51(out_channels=OUT_CHANNELS)
+    elif config.model_size == '3x3rf59':
+        pdn = get_pdn_3x3rf59(out_channels=OUT_CHANNELS)
     else:
         raise Exception()
 
