@@ -1,0 +1,228 @@
+import os
+import random
+import itertools
+import argparse
+from tqdm import tqdm
+import numpy as np
+import torch
+from sklearn.metrics import roc_auc_score
+import tifffile # tiff 이미지 저장용
+from core.normalization import teacher_normalization
+from core.maps import compute_local_N_global_maps, combine_anomaly_maps, map_normalization
+from core.image_transforms import get_default_transform
+from tools.dataset_utils import (ImageFolderWithPath, 
+                                get_dataset_path, make_output_dir, 
+                                create_teacher_norm_loader, create_train_val_loaders,
+                                set_penalty_loader)
+from tools.gpu_utils import setup_gpu_device, print_gpu_status, is_cuda_device
+from core.model_utils import set_model_modes, set_PDN, set_AutoEncoder
+from tools.constants import *
+
+
+def myArgParser():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('-d', '--dataset', default='MVTEC_AD', help='MVTEC_AD or MVTEC_LOCO_AD')
+    parser.add_argument('-c', '--cls', default='bottle', help='One of 15 Mvtec AD or 5 Mvtec LOCO')
+    parser.add_argument('-o', '--exp_id', default='1')
+    parser.add_argument('-m', '--model_size', default='small')
+    parser.add_argument('-a', '--ae_type', default='original', help='Type of autoencoder architecture')
+    parser.add_argument('-i', '--imagenet_train_path', default='none', help='Set to "none" to disable ImageNet pretraining penalty. Or see README.md to download ImageNet and set to ImageNet path')
+    parser.add_argument('-t', '--train_steps', type=int, default=70000)
+    parser.add_argument('-g', '--gpu', type=int, default=None, help='Preferred GPU ID. If not specified or busy, auto-select best available GPU.')
+    parser.add_argument('--show_gpu_status', action='store_true', help='Show all GPU status and exit')
+    return parser.parse_args()
+
+
+def main():
+    torch.manual_seed(SEED)
+    np.random.seed(SEED)
+    random.seed(SEED)
+
+    config = myArgParser()
+    # GPU 상태 확인 옵션
+    if config.show_gpu_status:
+        print_gpu_status()
+        return
+
+    # 이미지 변환 함수 생성
+    default_transform = get_default_transform(IMG_SIZE)
+
+    # GPU 디바이스 설정
+    device, selected_gpu = setup_gpu_device(preferred_gpu=config.gpu, verbose=True)
+
+    # 데이터셋 경로 검증
+    dataset_path = get_dataset_path(config.dataset, config.cls)
+
+    # train 및 test 출력 디렉토리 생성
+    train_output_dir = make_output_dir(config, isTrain=True)
+    test_output_dir = make_output_dir(config, isTrain=False)
+
+    # 학습, 검증 데이터로더 생성 (실제 훈련용)
+    train_loader, validation_loader = create_train_val_loaders(config)
+    # 테스트 데이터셋 생성
+    test_set = ImageFolderWithPath(os.path.join(dataset_path, 'test'))
+
+    # ImageNet 패널티 데이터로더 설정
+    penalty_loader_infinite = set_penalty_loader(config.imagenet_train_path)
+
+    # 모델 초기화
+    # teacher, student, weights_path = set_PDN(config.model_size)
+    teacher, student_struct, student_logic, weights_path = set_PDN(config.model_size)
+    autoencoder = set_AutoEncoder(config.ae_type)
+    
+    # teacher 사전 훈련된 가중치 로드
+    state_dict = torch.load(f=weights_path, map_location='cpu')
+    teacher.load_state_dict(state_dict)
+
+    set_model_modes(teacher, student_struct, student_logic, autoencoder, mode='train')
+
+    # 모델을 GPU로 이동
+    if is_cuda_device(device):
+        teacher.to(device)
+        student_struct.to(device)
+        student_logic.to(device)
+        autoencoder.to(device)
+
+    # teacher의 채널별 평균과 표준편차 계산
+    teacher_norm_loader = create_teacher_norm_loader(config)
+    teacher_mean, teacher_std = teacher_normalization(teacher, teacher_norm_loader, device=device)
+
+    # 옵티마이저, 스케줄러 초기화
+    optimizer = torch.optim.Adam(params=itertools.chain(student_struct.parameters(),
+                                                        student_logic.parameters(),
+                                                        autoencoder.parameters()
+                                                        ),
+                                 lr=1e-4,   weight_decay=1e-5)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer=optimizer,
+                                                step_size=int(0.95 * config.train_steps),
+                                                gamma=0.1)
+
+
+    print("===============TRAIN================")
+    tqdm_obj = tqdm(range(config.train_steps))
+    for iteration, (image_st, image_ae), image_penalty in zip(tqdm_obj, train_loader, penalty_loader_infinite):
+        if is_cuda_device(device):
+            image_st = image_st.to(device)
+            image_ae = image_ae.to(device)
+        # Compute the normalized teacher output    
+        with torch.no_grad():
+            teacher_output_st = teacher(image_st)
+            teacher_output_st = (teacher_output_st - teacher_mean) / teacher_std
+        
+        # Compute the squared difference
+        # student_output_st = student(image_st)[:, :OUT_CHANNELS] # 0:384
+        student_output_st = student_struct(image_st)
+        distance_st = (teacher_output_st - student_output_st) ** 2
+        # Compute the 0.999-quantile of the d_st
+        d_hard = torch.quantile(input=distance_st, q=0.999)
+        #Compute the loss L_hard
+        loss_hard = torch.mean(input=distance_st[distance_st >= d_hard])
+        
+        # ImageNet penalty loss (if applicable)
+        if image_penalty is not None:
+            if is_cuda_device(device):
+                image_penalty = image_penalty.to(device)
+            
+            # student_output_penalty = student(image_penalty)[:, :OUT_CHANNELS]   # 0:384
+            student_output_penalty = student_struct(image_penalty)
+            loss_penalty = torch.mean(input=student_output_penalty**2)
+            loss_st = loss_hard + loss_penalty
+        else:
+            loss_st = loss_hard
+        # image_ae: randomly augmented image for autoencoder
+        # Compute autoencoder output
+        ae_output = autoencoder(image_ae)
+        # Compute the normalized teacher output for image_ae
+        with torch.no_grad():
+            teacher_output_ae = teacher(image_ae)
+            teacher_output_ae = (teacher_output_ae - teacher_mean) / teacher_std
+        
+        # Compute the student output for image_ae
+        # student_output_ae = student(image_ae)[:, OUT_CHANNELS:]
+        student_output_ae = student_logic(image_ae)
+        # Compute the squared difference
+        distance_ae = (teacher_output_ae - ae_output)**2
+        distance_stae = (ae_output - student_output_ae)**2
+        # Compute loss L_AE
+        loss_ae = torch.mean(input=distance_ae)
+        # Compute loss L_STAE
+        loss_stae = torch.mean(input=distance_stae)
+        # Compute total loss
+        loss_total = loss_st + loss_ae + loss_stae
+        
+        optimizer.zero_grad()
+        loss_total.backward()
+        optimizer.step()
+        scheduler.step()
+
+        if iteration % 10 == 0:
+            tqdm_obj.set_description("Current loss: {:.4f}  ".format(loss_total.item()))
+
+    set_model_modes(teacher, student, autoencoder, mode='eval')
+
+    torch.save(obj=teacher, f=os.path.join(train_output_dir, 'teacher_final.pth'))
+    torch.save(obj=student, f=os.path.join(train_output_dir, 'student_final.pth'))
+    torch.save(obj=autoencoder, f=os.path.join(train_output_dir, 'autoencoder_final.pth'))
+    # validation
+    q_st_start, q_st_end, q_ae_start, q_ae_end = map_normalization(
+        validation_loader, teacher, student, autoencoder, teacher_mean, teacher_std,
+        desc='Final map normalization', device=device)
+    # inference
+    auc = test(test_set, teacher, student, autoencoder, teacher_mean, teacher_std,
+                    q_st_start, q_st_end, q_ae_start, q_ae_end, test_output_dir,
+                    desc='Final inference', device=device, transform=default_transform)
+    print('Final image auc: {:.4f}'.format(auc))
+
+@torch.no_grad()
+def test(dataset, T, S, AE, T_mean, T_std,
+              q_st_a, q_st_b, q_ae_a, q_ae_b, output_dir=None,
+              desc='Running inference', device=None, transform=None):
+    if transform is None:
+        transform = get_default_transform(256)
+        
+    y_true = []
+    y_score = []
+    
+    for image, target, path in tqdm(dataset, desc=desc):
+        orig_width = image.width
+        orig_height = image.height
+
+        image = transform(image).unsqueeze(0)  # shape: (1, 3, H, W)
+
+        if is_cuda_device(device):
+            image = image.to(device)
+
+        # compute anomaly maps
+        local_map, global_map = compute_local_N_global_maps(image, T, S, AE, T_mean, T_std)
+
+        # combine them
+        map_combined = combine_anomaly_maps(local_map, global_map, q_st_a, q_st_b, q_ae_a, q_ae_b)
+
+        # resize to original image size
+        # map_combined = torch.nn.functional.pad(map_combined, (4, 4, 4, 4))
+        map_combined = torch.nn.functional.interpolate(map_combined,
+                                                       size=(orig_height, orig_width),
+                                                       mode='bilinear')
+        map_combined = map_combined[0, 0].cpu().numpy()  # shape: (H, W)
+
+        # Save map
+        defect_class = os.path.basename(os.path.dirname(path))
+        if output_dir is not None:
+            img_nm = os.path.splitext(os.path.basename(path))[0]
+            save_dir = os.path.join(output_dir, defect_class)
+            os.makedirs(save_dir, exist_ok=True)
+            tifffile.imwrite(os.path.join(save_dir, img_nm + '.tiff'), map_combined)
+
+        # compute image-level anomaly score
+        y_true_image = 0 if defect_class == 'good' else 1
+        y_score_image = np.max(a=map_combined)
+        y_true.append(y_true_image)
+        y_score.append(y_score_image)
+
+    auc = roc_auc_score(y_true=y_true, y_score=y_score)
+    return auc * 100
+
+
+
+if __name__ == '__main__':
+    main()
