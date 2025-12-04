@@ -77,8 +77,6 @@ def get_pdn_3x3rf27(out_channels=384):  # receptive field ≈ 27
         # Block 3: 128 → 256, 유지 (64×64)
         nn.Conv2d(128, 256, kernel_size=3, padding=1),
         nn.ReLU(inplace=True),
-        nn.Conv2d(256, 256, kernel_size=1),  # 3x3 하나만 유지
-        nn.ReLU(inplace=True),
 
         # Block 4: 256 → 512, 유지 (64×64)
         nn.Conv2d(256, 512, kernel_size=3, padding=1),
@@ -100,8 +98,6 @@ def get_pdn_3x3rf31(out_channels=384):   # receptive field : 43
         # Block 2: 64 → 128, downsample → (128, 64, 64)
         nn.Conv2d(64, 128, kernel_size=3, stride=2, padding=1),
         nn.ReLU(inplace=True),
-        # nn.Conv2d(128, 128, kernel_size=3, padding=1),
-        # nn.ReLU(inplace=True),
 
         # Block 3: 128 → 256, (64×64 유지)
         nn.Conv2d(128, 256, kernel_size=3, padding=1),

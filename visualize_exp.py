@@ -120,11 +120,15 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # baseline lines
     if baseline_exists:
         if left_metric in baseline_vals:
-            ax1.axhline(baseline_vals[left_metric], color=left_color, linestyle=baseline_style, linewidth=1)
+            # include baseline in legend by providing a label
+            ax1.axhline(baseline_vals[left_metric], color=left_color, linestyle=baseline_style, linewidth=1,
+                        label=f"EfficientAD-S {left_metric}")
         if 'latency' in baseline_vals and right_metric == 'latency':
-            ax2.axhline(baseline_vals['latency'], color=right_color, linestyle=baseline_style, linewidth=1)
+            ax2.axhline(baseline_vals['latency'], color=right_color, linestyle=baseline_style, linewidth=1,
+                        label="EfficientAD-S latency")
         elif right_metric in baseline_vals:
-            ax2.axhline(baseline_vals[right_metric], color=right_color, linestyle=baseline_style, linewidth=1)
+            ax2.axhline(baseline_vals[right_metric], color=right_color, linestyle=baseline_style, linewidth=1,
+                        label=f"EfficientAD-S {right_metric}")
 
     # x ticks/labels
     ax1.set_xticks(x)
@@ -132,17 +136,17 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
     # reduce gap between x-axis ticks and the x-axis label
     ax1.set_xlabel('PDN', labelpad=6)
 
-    # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시 (색 지정 제거)
-    # 왼쪽: ax1의 좌측 바깥에 수직으로 표시
-    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
-    # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시
+    # 왼쪽/오른쪽에 metric 이름을 수직(세로)로 표시 (각 축 색상을 적용)
+    # 왼쪽: ax1의 좌측 바깥에 수직으로 표시 (색상 적용)
+    ax1.text(-0.08, 0.5, left_metric, transform=ax1.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90, color=left_color)
+    # 오른쪽: ax2 축의 우측 바깥에 수직으로 표시 (색상 적용)
     # 오른쪽 y축 라벨: latency일 경우 단위를 표기합니다.
     right_label = f"{right_metric} (ms)" if right_metric == 'latency' else right_metric
-    ax2.text(1.08, 0.5, right_label, transform=ax2.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90)
+    ax2.text(1.08, 0.5, right_label, transform=ax2.transAxes, va='center', ha='center', fontsize=Y_AXIS_LABEL_FONTSIZE, rotation=90, color=right_color)
 
-    # y축 틱 색 지정 제거 (기본 색 사용)
-    ax1.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
-    ax2.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE)
+    # y축 틱 색 지정: 왼쪽/오른쪽 축 틱 레이블 색상을 각각 할당
+    ax1.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE, colors=left_color)
+    ax2.tick_params(axis='y', labelsize=Y_AXIS_TICK_FONTSIZE, colors=right_color)
     try:
         ax1.spines['left'].set_color(left_color)
         ax2.spines['right'].set_color(right_color)
@@ -183,14 +187,15 @@ def plot_two_metrics_with_baseline_compare(df, ae, ch, left_metric, right_metric
             # right metric label (on ax2) - place at left end of the dashed baseline
             if right_metric == 'latency' and 'latency' in baseline_vals:
                 y0 = baseline_vals['latency']
-                ax2.annotate(f"{y0:.3f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
-                             va='center', ha='left', fontsize=label_fontsize,
+                # place right-metric baseline annotation at the far right and align right
+                ax2.annotate(f"{y0:.3f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                             va='center', ha='right', fontsize=label_fontsize, color=right_color,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
             elif right_metric in baseline_vals:
                 y0 = baseline_vals[right_metric]
-                # non-latency right metric: show 1 decimal place
-                ax2.annotate(f"{y0:.1f}", xy=(left_pos, y0), xytext=(6, 0), textcoords='offset points',
-                             va='center', ha='left', fontsize=label_fontsize,
+                # non-latency right metric: show 1 decimal place; align to right edge
+                ax2.annotate(f"{y0:.1f}", xy=(right_pos, y0), xytext=(-6, 0), textcoords='offset points',
+                             va='center', ha='right', fontsize=label_fontsize, color=right_color,
                              bbox=dict(facecolor='white', edgecolor='none', alpha=0.85))
         except Exception:
             pass
@@ -274,7 +279,8 @@ def compare_metric_ae(df, ch, metric):
     baseline_df = df[(df['PDN'] == 'PDN-S') & (df['AE'] == 'original') & (df['ch'] == ch)]
     if baseline_df.shape[0] > 0:
         base_val = baseline_df.iloc[0][metric]
-        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1)
+        # add baseline line with label so it appears in legend
+        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1, label=f"EfficientAD-S {metric}")
         if show_baseline_labels:
             try:
                 x_min, x_max = ax.get_xlim()
@@ -387,7 +393,8 @@ def compare_metric_channels(df, ae, metric):
     baseline_df = df[(df['PDN'] == 'PDN-S') & (df['AE'] == 'original') & (df['ch'] == 384)]
     if baseline_df.shape[0] > 0:
         base_val = baseline_df.iloc[0][metric]
-        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1)
+        # add baseline line with label so it appears in legend
+        ax.axhline(base_val, color=metric_color, linestyle='--', linewidth=1, label=f"EfficientAD-S {metric}")
         if show_baseline_labels:
             try:
                 x_min, x_max = ax.get_xlim()
