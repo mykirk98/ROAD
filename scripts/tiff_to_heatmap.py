@@ -28,7 +28,8 @@ from PIL import Image
 
 def to_heatmap(arr: np.ndarray,
                clip_percentiles: Tuple[float, float] = (1.0, 99.0),
-               cmap_name: str = "viridis") -> np.ndarray:
+               cmap_name: str = "viridis",
+               size: int | None = None) -> np.ndarray:
     """Convert a 2D (or multi-channel) array to an RGB heatmap (uint8).
 
     Args:
@@ -37,6 +38,7 @@ def to_heatmap(arr: np.ndarray,
         clip_percentiles: tuple (low, high) percentiles used to clip values
                           before normalization. Set both equal to disable.
         cmap_name: matplotlib colormap name.
+        size: if provided, resize output image to (size, size).
 
     Returns:
         rgb uint8 image of shape (H, W, 3).
@@ -75,6 +77,12 @@ def to_heatmap(arr: np.ndarray,
     rgba = cmap(norm)  # returns H x W x 4, floats in [0,1]
     rgb = (rgba[..., :3] * 255).astype(np.uint8)
 
+    # Resize if size is specified
+    if size is not None:
+        img = Image.fromarray(rgb)
+        img = img.resize((size, size), Image.BILINEAR)
+        rgb = np.array(img)
+
     return rgb
 
 
@@ -82,7 +90,8 @@ def process_file(path: str,
                  out_path: str | None = None,
                  overwrite: bool = False,
                  clip: Tuple[float, float] = (1.0, 99.0),
-                 cmap: str = "viridis") -> Tuple[str, bool]:
+                 cmap: str = "viridis",
+                 size: int | None = None) -> Tuple[str, bool]:
     """Read a TIFF file and save a PNG heatmap.
 
     If out_path is None, the PNG will be written next to the input TIFF with
@@ -103,7 +112,7 @@ def process_file(path: str,
         print(f"[ERROR] Failed to read '{path}': {e}")
         return "", False
 
-    img = to_heatmap(arr, clip_percentiles=clip, cmap_name=cmap)
+    img = to_heatmap(arr, clip_percentiles=clip, cmap_name=cmap, size=size)
 
     try:
         Image.fromarray(img).save(out_path)
@@ -135,12 +144,14 @@ def parse_clip(s: str) -> Tuple[float, float]:
 
 def main():
     p = argparse.ArgumentParser(description="Convert TIFF files to PNG heatmaps (recursive)")
-    p.add_argument("--input_dir", default="experiments_padding_fail/medium_3x3/AE-original/MVTEC_AD/bottle/test", help="Root directory to search for TIFF files")
-    p.add_argument("--output_dir", default="heatmaps/old/medium_3x3/AE-original/MVTEC_AD/bottle/test",
+    p.add_argument("--input_dir", default="experiments/small/AE-original/MVTEC_LOCO_AD", help="Root directory to search for TIFF files")
+    p.add_argument("--output_dir", default="heatmaps/small/AE-original/MVTEC_LOCO_AD",
                    help="Optional root directory to write converted PNGs. If set, the directory structure under input_dir will be preserved under output_dir.")
-    p.add_argument("--cmap", default="viridis", help="matplotlib colormap name (default: viridis)")
+    p.add_argument("--cmap", default="jet", help="viridis, plasma, inferno, magma, cividis, ")
     p.add_argument("--clip", default="1,99", type=parse_clip,
                    help="Percentile clipping as 'low,high' (default: 1,99). Use '0,100' to disable clipping.")
+    p.add_argument("--size", type=int, choices=[256, None], default=None,
+                   help="Output image size. Use 256 for fixed 256x256 output, or omit for original size (default: original)")
     p.add_argument("--overwrite", action="store_true", help="Overwrite existing PNGs")
     p.add_argument("--dry-run", action="store_true", help="List files that would be converted without writing")
     args = p.parse_args()
@@ -186,7 +197,7 @@ def main():
         if args.dry_run:
             continue
 
-        out, ok = process_file(path, out_path=out_path, overwrite=args.overwrite, clip=args.clip, cmap=args.cmap)
+        out, ok = process_file(path, out_path=out_path, overwrite=args.overwrite, clip=args.clip, cmap=args.cmap, size=args.size)
         if ok:
             converted += 1
             # Print saved path and input/output sizes for debugging

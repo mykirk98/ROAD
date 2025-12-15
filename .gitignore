@@ -8,3 +8,6 @@ logs*
 pretrained_models
 tmp
 heatmaps
+feature_map*
+zzz*
+sample_images

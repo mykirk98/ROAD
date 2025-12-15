@@ -24,7 +24,7 @@ PRINT_METRICS="True"
 CONFIG="/home/gpuadmin/changseong/myEfficientAD/scripts/mad_eval.json"
 DATASET_BASE_DIR="/home/gpuadmin/changseong/dataset/MVTEC_AD"
 # OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD"
-OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD/conv3x3_rf59_256"
+OUTPUT_DIR="/home/gpuadmin/changseong/myEfficientAD/metrics/MVTEC_AD/3x3rf59"
 DRY_RUN="False"
 PRO_LIMIT=0.3
 

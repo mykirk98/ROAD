@@ -110,12 +110,12 @@ def main():
 
     print('Warming up and measuring...')
 
-    # Measure teacher (PDN)
-    t_times = measure_latency(teacher, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
-    print('Teacher (PDN) timing summary:')
-    t_stats = summarize_times(t_times)
-    for k, v in t_stats.items():
-        print(f'  {k}: {v}')
+    # # Measure teacher (PDN)
+    # t_times = measure_latency(teacher, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
+    # print('Teacher (PDN) timing summary:')
+    # t_stats = summarize_times(t_times)
+    # for k, v in t_stats.items():
+    #     print(f'  {k}: {v}')
 
     # Measure autoencoder
     ae_times = measure_latency(autoencoder, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
@@ -124,17 +124,17 @@ def main():
     for k, v in ae_stats.items():
         print(f'  {k}: {v}')
 
-    # Optional: compare student too
-    s_times = measure_latency(student, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
-    print('Student timing summary:')
-    s_stats = summarize_times(s_times)
-    for k, v in s_stats.items():
-        print(f'  {k}: {v}')
+    # # Optional: compare student too
+    # s_times = measure_latency(student, device, input_shape, reps=args.reps, warmup=args.warmup, dtype=dtype)
+    # print('Student timing summary:')
+    # s_stats = summarize_times(s_times)
+    # for k, v in s_stats.items():
+    #     print(f'  {k}: {v}')
 
-    # Simple winner print
-    models_mean = {'teacher': t_stats['mean_s'], 'autoencoder': ae_stats['mean_s'], 'student': s_stats['mean_s']}
-    winner = min(models_mean, key=models_mean.get)
-    print('\nFastest (lowest mean latency):', winner, f"({models_mean[winner]:.6f}s)")
+    # # Simple winner print
+    # models_mean = {'teacher': t_stats['mean_s'], 'autoencoder': ae_stats['mean_s'], 'student': s_stats['mean_s']}
+    # winner = min(models_mean, key=models_mean.get)
+    # print('\nFastest (lowest mean latency):', winner, f"({models_mean[winner]:.6f}s)")
 
 
 if __name__ == '__main__':

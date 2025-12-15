@@ -7,9 +7,9 @@ from tools.constants import OUT_CHANNELS
 
 
 # GPU 사용 가능 여부 확인
-gpu, _ = setup_gpu_device(preferred_gpu=4, verbose=False)
+gpu, _ = setup_gpu_device(preferred_gpu=7, verbose=False)
 
-strPDN = 'conv3x3_rf27'   # small, medium, small_depthwise, medium_depthwise, small_3x3, medium_3x3, medium_3x3_rf33
+strPDN = 'deep8rf33'   # small, medium, small_depthwise, medium_depthwise, small_3x3, medium_3x3, medium_3x3_rf33
 strAE = 'original'     # original, 6upsample, transpose, depthwise
 # strAE = '6down6up'     # original, 6upsample, transpose, depthwise
 
