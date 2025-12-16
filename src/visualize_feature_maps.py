@@ -330,7 +330,7 @@ def save_model_outputs_and_maps(image_path, model_name='3x3rf51', teacher_ckpt=N
     def _load_ckpt(model, ckpt_path, name):
         if not ckpt_path or not os.path.exists(ckpt_path):
             return model
-        obj = torch.load(ckpt_path, map_location=device)
+        obj = torch.load(ckpt_path, map_location=device, weights_only=False)
         # case 1: pure state_dict
         if isinstance(obj, dict) and all(isinstance(k, str) for k in obj.keys()) and any(k.startswith('0') or '.' in k for k in obj.keys()):
             model.load_state_dict(obj)
