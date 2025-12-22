@@ -109,6 +109,76 @@ def get_model(model_name='3x3rf51', model_type='teacher'):
     return model
 
 
+def _normalize_for_img(x2d):
+    """2D tensor -> [0,1] float numpy for image saving"""
+    import numpy as np
+    a = x2d.detach().cpu().numpy()
+    mn, mx = a.min(), a.max()
+    if mx - mn < 1e-8:
+        return np.zeros_like(a)
+    return (a - mn) / (mx - mn)
+
+
+def _save_channel_grid(feature_map, save_path, max_channels=32):
+    """feature_map: (C,H,W) tensor -> grid png (grayscale)"""
+    import numpy as np
+    C = min(feature_map.shape[0], max_channels)
+    g = int(np.ceil(np.sqrt(C)))
+    fig, axes = plt.subplots(g, g, figsize=(g * 2, g * 2))
+    if g == 1:
+        axes = np.array([[axes]])
+    elif len(axes.shape) == 1:
+        axes = axes.reshape(-1, 1)
+    for i in range(g * g):
+        r, c = divmod(i, g)
+        ax = axes[r, c]
+        if i < C:
+            ax.imshow(_normalize_for_img(feature_map[i]), cmap='gray', vmin=0, vmax=1)
+            ax.set_title(f'ch {i}', fontsize=8)
+        else:
+            ax.axis('off')
+        ax.set_xticks([]); ax.set_yticks([])
+    plt.tight_layout()
+    plt.savefig(save_path, dpi=120, bbox_inches='tight')
+    plt.close()
+
+
+def save_feature_tensor_block(tensor4d, out_dir, prefix, max_channels=32, save_tensor_pt=True):
+    """
+    tensor4d: (1,C,H,W) tensor
+    out_dir/prefix/ 에 다음을 저장
+      - ch###.png (최대 max_channels, grayscale)
+      - grid.png (그리드 요약, grayscale)
+      - mean.png (채널 평균, grayscale)
+      - tensor.pt (전체 텐서, 옵션)
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    subdir = os.path.join(out_dir, prefix)
+    os.makedirs(subdir, exist_ok=True)
+    fm = tensor4d.squeeze(0).detach().cpu()  # (C,H,W)
+    C = fm.shape[0]
+
+    # 개별 채널 저장 (최대 max_channels) - grayscale
+    limit = min(C, max_channels)
+    for ch in range(limit):
+        arr = _normalize_for_img(fm[ch])
+        arr_uint8 = (arr * 255).astype('uint8')
+        Image.fromarray(arr_uint8).save(os.path.join(subdir, f"ch{ch:03d}.png"))
+
+    # grid 저장 - grayscale
+    _save_channel_grid(fm, os.path.join(subdir, 'grid.png'), max_channels=max_channels)
+
+    # mean 저장 - grayscale
+    mean2d = fm.mean(dim=0)
+    mean_arr = _normalize_for_img(mean2d)
+    mean_uint8 = (mean_arr * 255).astype('uint8')
+    Image.fromarray(mean_uint8).save(os.path.join(subdir, 'mean.png'))
+
+    # 전체 텐서 저장
+    if save_tensor_pt:
+        torch.save({'tensor': tensor4d.detach().cpu()}, os.path.join(subdir, 'tensor.pt'))
+
+
 def process_single_image(image_path, output_path, T, S, AE, T_mean, T_std, device, map_size_mode):
     """단일 이미지에 대해 anomaly map을 생성하고 저장합니다.
     
@@ -166,7 +236,8 @@ def process_single_image(image_path, output_path, T, S, AE, T_mean, T_std, devic
 
 
 def save_anomaly_maps(image_path, model_name='3x3rf51', teacher_ckpt=None, student_ckpt=None, ae_ckpt=None,
-                      output_dir='anomaly_maps_output', device='cpu', map_size='input'):
+                      output_dir='anomaly_maps_output', device='cpu', map_size='input',
+                      save_feature_maps=True, max_feature_channels=32):
     """Teacher, Student, Autoencoder 가중치를 로드하여 anomaly map을 생성하고 저장합니다.
 
     Args:
@@ -314,6 +385,22 @@ def save_anomaly_maps(image_path, model_name='3x3rf51', teacher_ckpt=None, stude
         print(f"  Student output: {s_out.shape}")
         print(f"  Autoencoder output: {ae_out.shape}")
 
+        # 요청: 최종 출력 피쳐맵 저장
+        if save_feature_maps:
+            print("\n최종 출력 피쳐맵 저장 중...")
+            features_root = os.path.join(output_dir, 'feature_maps', img_name)
+            # Teacher 전체 저장
+            save_feature_tensor_block(t_out, features_root, 'teacher', max_channels=max_feature_channels)
+            # Student 분할 저장 (첫 절반/나머지) - OUT_CHANNELS 기준 분리
+            c = OUT_CHANNELS
+            s_a = s_out[:, :c]
+            s_b = s_out[:, c:]
+            save_feature_tensor_block(s_a, features_root, 'student_first', max_channels=max_feature_channels)
+            save_feature_tensor_block(s_b, features_root, 'student_last', max_channels=max_feature_channels)
+            # Autoencoder 저장
+            save_feature_tensor_block(ae_out, features_root, 'autoencoder', max_channels=max_feature_channels)
+            print(f"  저장 위치: {features_root}")
+
         # compute teacher mean/std
         T_mean = t_out.mean(dim=[0,2,3])[None, :, None, None]
         T_std = t_out.std(dim=[0,2,3], unbiased=False)[None, :, None, None]
@@ -352,6 +439,10 @@ def main():
                        help='Size for saving anomaly maps: "input" (256x256) or "original" (original image size)')
     parser.add_argument('--device', type=str, default='cuda' if torch.cuda.is_available() else 'cpu',
                        help='Device to use (cpu or cuda)')
+    parser.add_argument('--save_feature_maps', action='store_true',
+                       help='단일 이미지 모드에서 최종 출력 피쳐맵을 저장합니다')
+    parser.add_argument('--max_feature_channels', type=int, default=32,
+                       help='피쳐맵 개별 PNG 저장 채널 수 제한')
     
     args = parser.parse_args()
     
@@ -367,7 +458,9 @@ def main():
         ae_ckpt=args.ae_ckpt,
         output_dir=args.output,
         device=args.device,
-        map_size=args.map_size
+        map_size=args.map_size,
+        save_feature_maps=args.save_feature_maps,
+        max_feature_channels=args.max_feature_channels
     )
 
 

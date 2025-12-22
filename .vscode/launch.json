@@ -81,6 +81,41 @@
             ],
             "console": "integratedTerminal",
             "cwd": "${workspaceFolder}/"
-        }
+        },
+        {
+            "name": "save feature maps",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/visualize_feature_maps.py",
+            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
+            "args": [
+                // "-i", "experiments/small/AE-original/MVTEC_LOCO_AD/breakfast_box",   // teacher, student, autoencoder, all
+                "-i", "sample_images/good.png",
+                "-m", "3x3rf39",   // small, medium, small_3x3, conv3x3_rf51, conv3x3_rf99
+                "-t", "teacher",
+                "-o", "tmp_feature_map",
+            ],
+            "console": "integratedTerminal",
+            "cwd": "${workspaceFolder}/"
+        },
+        {
+            "name": "save anomaly maps",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/src/visualize_anomaly_maps.py",
+            "python": "/home/gpuadmin/anaconda3/envs/efficientad/bin/python",
+            "args": [
+                // "-i", "/home/gpuadmin/changseong/dataset/MVTEC_LOCO_AD/juice_bottle/test",
+                "-i", "sample_images/juice_bottle_structural_064.png",
+                "-m", "3x3rf39",
+                // "-o", "anomaly_map/3x3rf39/MVTEC_LOCO_AD/juice_bottle",
+                "-o", "anomaly_map_structural",
+                "--teacher_ckpt", "experiments/3x3rf39/AE-original/MVTEC_LOCO_AD/juice_bottle/train/teacher_final.pth",
+                "--student_ckpt", "experiments/3x3rf39/AE-original/MVTEC_LOCO_AD/juice_bottle/train/student_final.pth",
+                "--ae_ckpt", "experiments/3x3rf39/AE-original/MVTEC_LOCO_AD/juice_bottle/train/autoencoder_final.pth",
+                "--map_size", "original",
+                "--save_feature_maps"
+            ]
+        },
     ]
 }
